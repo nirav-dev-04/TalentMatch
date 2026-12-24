@@ -1,109 +1,464 @@
 import { useQuery } from '@tanstack/react-query';
+import { motion, useReducedMotion } from 'motion/react';
+import {
+  ArrowRight,
+  Award,
+  Briefcase,
+  Building2,
+  ClipboardList,
+  Flag,
+  ShieldCheck,
+  Users,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Briefcase, Building2, Calendar, CheckCircle2, FileText, Flag, Users } from 'lucide-react';
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { useAuth } from '../../features/auth/AuthContext';
+import { extractApiErrorMessage } from '../../services/api';
 import { adminService } from '../../services/phase8Service';
+import {
+  EmptyState,
+  ErrorState,
+  SemanticStatusBadge,
+  StatCard,
+  StatGridSkeleton,
+} from '../../components/ui/EmeraldPrimitives';
+
+const VERIFICATION_COLORS = ['#D97706', '#075E46', '#DC2626', '#64746C'];
 
 export default function AdminDashboardPage() {
-  const { data, isLoading, error } = useQuery({
+  const { user } = useAuth();
+  const prefersReducedMotion = useReducedMotion();
+
+  const dashboardQuery = useQuery({
     queryKey: ['admin-dashboard'],
     queryFn: adminService.getDashboard,
   });
 
-  if (isLoading) {
+  const analyticsQuery = useQuery({
+    queryKey: ['admin-dashboard-analytics'],
+    queryFn: () => adminService.getAnalytics({ groupBy: 'Day' }),
+  });
+
+  const aiQuery = useQuery({
+    queryKey: ['admin-dashboard-ai'],
+    queryFn: adminService.getAiOverview,
+  });
+
+  const auditQuery = useQuery({
+    queryKey: ['admin-dashboard-audit'],
+    queryFn: () => adminService.getAuditLogs({ page: 1, pageSize: 5 }),
+  });
+
+  if (dashboardQuery.isLoading) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-        Loading platform overview...
+      <div className="space-y-6">
+        <div className="h-32 rounded-2xl bg-white border border-[#DDE7E1] animate-pulse" />
+        <StatGridSkeleton />
       </div>
     );
   }
 
-  if (error || !data) {
+  if (dashboardQuery.isError || !dashboardQuery.data) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
-        Failed to load admin dashboard statistics.
-      </div>
+      <ErrorState
+        message={extractApiErrorMessage(dashboardQuery.error, 'Failed to load admin dashboard statistics.')}
+        onRetry={() => dashboardQuery.refetch()}
+      />
     );
   }
 
-  const cards = [
+  const d = dashboardQuery.data;
+
+  const verificationData = [
+    { name: 'Pending', value: d.pendingCompanies },
+    { name: 'Verified', value: d.verifiedCompanies },
+    { name: 'Suspended', value: d.suspendedCompanies },
+    { name: 'Rejected', value: d.rejectedCompanies },
+  ].filter((item) => item.value > 0);
+
+  const attentionItems = [
     {
-      label: 'Total Users',
-      value: data.totalUsers,
-      sub: `Candidates: ${data.totalCandidates} · Recruiters: ${data.totalRecruiters} · Admins: ${data.totalAdmins}`,
-      icon: Users,
-      link: '/admin/users',
+      label: 'Companies awaiting verification',
+      count: d.pendingCompanies,
+      to: '/admin/companies',
+      tone: d.pendingCompanies > 0 ? 'amber' : 'ok',
     },
     {
-      label: 'Account Status',
-      value: data.activeAccounts,
-      sub: `Active: ${data.activeAccounts} · Suspended: ${data.suspendedAccounts}`,
-      icon: CheckCircle2,
-      link: '/admin/users',
+      label: 'Pending & under-review job reports',
+      count: d.pendingJobReports + d.underReviewJobReports,
+      to: '/admin/reports',
+      tone: d.pendingJobReports + d.underReviewJobReports > 0 ? 'red' : 'ok',
     },
     {
-      label: 'Companies',
-      value: data.totalCompanies,
-      sub: `Verified: ${data.verifiedCompanies} · Pending: ${data.pendingCompanies} · Suspended: ${data.suspendedCompanies}`,
-      icon: Building2,
-      link: '/admin/companies',
-    },
-    {
-      label: 'Published Jobs',
-      value: data.totalPublishedJobs,
-      sub: 'Currently published across platform',
-      icon: Briefcase,
-      link: '/admin/jobs',
-    },
-    {
-      label: 'Applications',
-      value: data.totalApplications,
-      sub: `Total hires: ${data.totalHires}`,
-      icon: FileText,
-      link: '/admin/analytics',
-    },
-    {
-      label: 'Interviews',
-      value: data.totalInterviews,
-      sub: 'Scheduled and completed interviews',
-      icon: Calendar,
-      link: '/admin/analytics',
-    },
-    {
-      label: 'Open Job Reports',
-      value: data.pendingJobReports + data.underReviewJobReports,
-      sub: `Pending: ${data.pendingJobReports} · Under Review: ${data.underReviewJobReports}`,
-      icon: Flag,
-      link: '/admin/reports',
+      label: 'Failed AI operations',
+      count: aiQuery.data?.failedCount ?? 0,
+      to: '/admin/ai',
+      tone: (aiQuery.data?.failedCount ?? 0) > 0 ? 'red' : 'ok',
     },
   ];
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Admin Dashboard</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Platform-wide metrics, moderation queues, and operational shortcuts.
-        </p>
+      {/* Section A: Compact Welcome Banner */}
+      <motion.section
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25 }}
+        className="overflow-hidden rounded-2xl border border-[#DDE7E1] bg-white shadow-sm"
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
+          <div className="lg:col-span-8 p-6 space-y-3">
+            <div className="flex flex-wrap items-center gap-2.5 text-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E8F4EE] px-3 py-1 font-semibold text-[#075E46]">
+                <ShieldCheck className="h-3.5 w-3.5" /> Platform Administration
+              </span>
+              <span className="text-[#64746C]">
+                {new Date().toLocaleDateString(undefined, {
+                  weekday: 'long',
+                  year: 'numeric',
+                  month: 'short',
+                  day: 'numeric',
+                })}
+              </span>
+            </div>
+            <div>
+              <h1 className="font-heading text-2xl font-extrabold text-[#172B24]">
+                Welcome back, {user?.fullName?.split(' ')[0] || 'Administrator'}
+              </h1>
+              <p className="mt-1 text-sm text-[#64746C]">
+                Monitor platform health, verify companies, moderate job listings, and track AI operations.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2.5 pt-1">
+              <Link
+                to="/admin/companies"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#075E46] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0D8A62] transition-colors"
+              >
+                <Building2 className="h-3.5 w-3.5" /> Verify Companies ({d.pendingCompanies})
+              </Link>
+              <Link
+                to="/admin/reports"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDE7E1] bg-[#F5F8F6] px-4 py-2 text-xs font-semibold text-[#172B24] hover:border-[#0D8A62] hover:text-[#075E46] transition-colors"
+              >
+                <Flag className="h-3.5 w-3.5" /> Review Reports ({d.pendingJobReports})
+              </Link>
+            </div>
+          </div>
+
+          <div className="hidden lg:block lg:col-span-4 h-full min-h-[168px] relative bg-[#102C24]">
+            <img
+              src="/images/auth-security.jpg"
+              alt="Secure TalentMatch administration infrastructure"
+              className="h-full w-full object-cover opacity-90"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-white via-white/15 to-transparent" />
+          </div>
+        </div>
+      </motion.section>
+
+      {/* Section B: Platform KPIs */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          label="Registered Users"
+          value={d.totalUsers}
+          sub={`${d.totalCandidates} candidates · ${d.totalRecruiters} recruiters · ${d.suspendedAccounts} suspended`}
+          icon={Users}
+          to="/admin/users"
+        />
+        <StatCard
+          label="Companies"
+          value={d.totalCompanies}
+          sub={`${d.verifiedCompanies} verified · ${d.pendingCompanies} pending`}
+          icon={Building2}
+          to="/admin/companies"
+        />
+        <StatCard
+          label="Published Jobs"
+          value={d.totalPublishedJobs}
+          sub={`${d.totalApplications} total applications`}
+          icon={Briefcase}
+          to="/admin/jobs"
+        />
+        <StatCard
+          label="Interviews & Hires"
+          value={d.totalHires}
+          sub={`${d.totalInterviews} interviews scheduled`}
+          icon={Award}
+          to="/admin/analytics"
+        />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {cards.map((c) => {
-          const Icon = c.icon;
-          return (
-            <Link
-              key={c.label}
-              to={c.link}
-              className="rounded-xl border border-slate-200 bg-white p-5 transition hover:border-indigo-300"
-            >
-              <div className="flex items-center justify-between text-slate-500">
-                <span className="text-xs font-medium uppercase">{c.label}</span>
-                <Icon className="h-4 w-4 text-indigo-600" />
-              </div>
-              <p className="mt-2 text-2xl font-bold text-slate-900">{c.value}</p>
-              <p className="mt-1 text-xs text-slate-500">{c.sub}</p>
+      {/* Section C, D, E: Trends & Verification Overview */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-8 rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-sm space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-heading text-base font-bold text-[#172B24]">
+                User Registration &amp; Application Activity
+              </h2>
+              <p className="text-xs text-[#64746C]">
+                Daily platform registrations and candidate applications
+              </p>
+            </div>
+            <Link to="/admin/analytics" className="text-xs font-semibold text-[#075E46] hover:underline">
+              Full Analytics
             </Link>
-          );
-        })}
+          </div>
+
+          {analyticsQuery.isLoading ? (
+            <div className="h-60 rounded-xl bg-[#F5F8F6] animate-pulse" />
+          ) : analyticsQuery.isError ? (
+            <ErrorState
+              message={extractApiErrorMessage(analyticsQuery.error, 'Could not load activity trends.')}
+              onRetry={() => analyticsQuery.refetch()}
+            />
+          ) : !analyticsQuery.data?.applicationsOverTime?.length &&
+            !analyticsQuery.data?.userRegistrationsOverTime?.length ? (
+            <EmptyState
+              icon={Users}
+              title="No trend data yet"
+              description="Platform activity trends will appear as users register and apply."
+            />
+          ) : (
+            <div className="h-60">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart
+                  data={analyticsQuery.data.applicationsOverTime}
+                  margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
+                >
+                  <defs>
+                    <linearGradient id="adminEmerald" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#075E46" stopOpacity={0.22} />
+                      <stop offset="95%" stopColor="#075E46" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#DDE7E1" vertical={false} />
+                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#64746C' }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64746C' }} />
+                  <Tooltip contentStyle={{ borderRadius: 12, borderColor: '#DDE7E1', fontSize: 12 }} />
+                  <Area
+                    type="monotone"
+                    dataKey="count"
+                    name="Applications"
+                    stroke="#075E46"
+                    strokeWidth={2}
+                    fill="url(#adminEmerald)"
+                    isAnimationActive={false}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+
+        {/* Company Verification Overview */}
+        <div className="lg:col-span-4 rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-sm space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-heading text-base font-bold text-[#172B24]">
+              Company Verification
+            </h2>
+            <Link to="/admin/companies" className="text-xs font-semibold text-[#075E46] hover:underline">
+              Manage
+            </Link>
+          </div>
+
+          {verificationData.length === 0 ? (
+            <EmptyState
+              icon={Building2}
+              title="No companies registered"
+              description="Registered companies will appear here for verification."
+            />
+          ) : (
+            <>
+              <div className="h-44">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={verificationData}
+                      dataKey="value"
+                      nameKey="name"
+                      innerRadius={44}
+                      outerRadius={68}
+                      paddingAngle={3}
+                      isAnimationActive={false}
+                    >
+                      {verificationData.map((entry, idx) => (
+                        <Cell key={entry.name} fill={VERIFICATION_COLORS[idx % VERIFICATION_COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip contentStyle={{ borderRadius: 12, borderColor: '#DDE7E1', fontSize: 12 }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="rounded-xl bg-amber-50 p-2.5 text-amber-800 flex justify-between">
+                  <span>Pending</span>
+                  <strong>{d.pendingCompanies}</strong>
+                </div>
+                <div className="rounded-xl bg-[#E8F4EE] p-2.5 text-[#075E46] flex justify-between">
+                  <span>Verified</span>
+                  <strong>{d.verifiedCompanies}</strong>
+                </div>
+                <div className="rounded-xl bg-red-50 p-2.5 text-[#DC2626] flex justify-between">
+                  <span>Suspended</span>
+                  <strong>{d.suspendedCompanies}</strong>
+                </div>
+                <div className="rounded-xl bg-[#F5F8F6] p-2.5 text-[#64746C] flex justify-between">
+                  <span>Rejected</span>
+                  <strong>{d.rejectedCompanies}</strong>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Section F, G, H: Tasks Requiring Attention, AI Usage & Recent Audit Logs */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {/* Tasks Requiring Attention */}
+        <div className="rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-sm space-y-4">
+          <h2 className="font-heading text-base font-bold text-[#172B24]">
+            Tasks Requiring Attention
+          </h2>
+          <ul className="space-y-2.5">
+            {attentionItems.map((item) => (
+              <li key={item.label}>
+                <Link
+                  to={item.to}
+                  className="flex items-center justify-between rounded-xl border border-[#DDE7E1] bg-[#F5F8F6]/60 p-3.5 text-xs transition-colors hover:border-[#0D8A62] hover:bg-[#E8F4EE]/40"
+                >
+                  <span className="font-semibold text-[#172B24]">{item.label}</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 font-bold ${
+                        item.count === 0
+                          ? 'bg-[#E8F4EE] text-[#075E46]'
+                          : item.tone === 'amber'
+                            ? 'bg-amber-100 text-[#D97706]'
+                            : 'bg-red-100 text-[#DC2626]'
+                      }`}
+                    >
+                      {item.count}
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5 text-[#64746C]" />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {/* AI Usage Overview */}
+        <div className="rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-sm space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-heading text-base font-bold text-[#172B24]">
+              AI Usage Overview
+            </h2>
+            <Link to="/admin/ai" className="text-xs font-semibold text-[#075E46] hover:underline">
+              AI Operations
+            </Link>
+          </div>
+          {aiQuery.isLoading ? (
+            <div className="h-32 rounded-xl bg-[#F5F8F6] animate-pulse" />
+          ) : aiQuery.isError || !aiQuery.data ? (
+            <ErrorState
+              message={extractApiErrorMessage(aiQuery.error, 'Could not load AI metrics.')}
+              onRetry={() => aiQuery.refetch()}
+            />
+          ) : (
+            <div className="space-y-3 text-xs">
+              <div className="flex items-center justify-between rounded-xl bg-[#F5F8F6] p-3 border border-[#DDE7E1]">
+                <span className="font-medium text-[#64746C]">Provider &amp; Model</span>
+                <span className="font-semibold text-[#172B24]">
+                  {aiQuery.data.providerName} · {aiQuery.data.modelName}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="rounded-xl border border-[#DDE7E1] p-3">
+                  <p className="text-[#64746C]">Requests Today</p>
+                  <p className="mt-1 font-heading text-lg font-extrabold text-[#172B24] tabular-nums">
+                    {aiQuery.data.requestsUsedToday}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#DDE7E1] p-3">
+                  <p className="text-[#64746C]">Tokens Today</p>
+                  <p className="mt-1 font-heading text-lg font-extrabold text-[#075E46] tabular-nums">
+                    {aiQuery.data.tokensUsedToday.toLocaleString()}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#DDE7E1] p-3">
+                  <p className="text-[#64746C]">Completed Jobs</p>
+                  <p className="mt-1 font-heading text-lg font-extrabold text-[#15803D] tabular-nums">
+                    {aiQuery.data.completedCount}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#DDE7E1] p-3">
+                  <p className="text-[#64746C]">Failed Jobs</p>
+                  <p className="mt-1 font-heading text-lg font-extrabold text-[#DC2626] tabular-nums">
+                    {aiQuery.data.failedCount}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Recent Administrative Activity */}
+        <div className="rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-sm space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-heading text-base font-bold text-[#172B24]">
+              Recent Audit Activity
+            </h2>
+            <Link to="/admin/audit-logs" className="text-xs font-semibold text-[#075E46] hover:underline">
+              View All
+            </Link>
+          </div>
+          {auditQuery.isLoading ? (
+            <div className="h-32 rounded-xl bg-[#F5F8F6] animate-pulse" />
+          ) : auditQuery.isError ? (
+            <ErrorState
+              message={extractApiErrorMessage(auditQuery.error, 'Could not load audit logs.')}
+              onRetry={() => auditQuery.refetch()}
+            />
+          ) : !auditQuery.data?.items?.length ? (
+            <EmptyState
+              icon={ClipboardList}
+              title="No audit events yet"
+              description="Administrative actions will be logged here chronologically."
+            />
+          ) : (
+            <ul className="space-y-2.5">
+              {auditQuery.data.items.map((log) => (
+                <li
+                  key={log.id}
+                  className="rounded-xl border border-[#DDE7E1] bg-[#F5F8F6]/60 p-3 text-xs space-y-1"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <SemanticStatusBadge status={log.action} />
+                    <span className="text-[11px] text-[#64746C]">
+                      {new Date(log.createdAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <p className="truncate font-medium text-[#172B24]">{log.summary}</p>
+                  <p className="truncate text-[11px] text-[#64746C]">
+                    By {log.actorEmail ?? 'System'} · {log.entityType}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
     </div>
   );

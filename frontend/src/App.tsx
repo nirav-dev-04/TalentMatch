@@ -120,6 +120,7 @@ export function App() {
                   <Route path="analytics" element={<AdminAnalyticsPage />} />
                   <Route path="ai" element={<AdminAiPage />} />
                   <Route path="audit-logs" element={<AdminAuditLogsPage />} />
+                  <Route path="settings" element={<AccountSettingsPage />} />
                 </Route>
               </Route>
             </Route>

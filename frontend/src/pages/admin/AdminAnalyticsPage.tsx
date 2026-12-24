@@ -1,25 +1,39 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
+import { BarChart3, Briefcase, Building2, Users } from 'lucide-react';
+import { extractApiErrorMessage } from '../../services/api';
 import { adminService } from '../../services/phase8Service';
 import type { AnalyticsGroupBy } from '../../types/phase8';
+import {
+  EmptyState,
+  ErrorState,
+  PageHeader,
+  StatCard,
+  StatGridSkeleton,
+} from '../../components/ui/EmeraldPrimitives';
 
 export default function AdminAnalyticsPage() {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [groupBy, setGroupBy] = useState<AnalyticsGroupBy>('Day');
 
-  const { data, isLoading, error } = useQuery({
+  const dashQuery = useQuery({
+    queryKey: ['admin-dashboard'],
+    queryFn: adminService.getDashboard,
+  });
+
+  const analyticsQuery = useQuery({
     queryKey: ['admin-analytics', startDate, endDate, groupBy],
     queryFn: () =>
       adminService.getAnalytics({
@@ -29,137 +43,192 @@ export default function AdminAnalyticsPage() {
       }),
   });
 
+  const d = dashQuery.data;
+  const a = analyticsQuery.data;
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Platform Analytics</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          User registration, job publication, and application trends across TalentMatch.
-        </p>
-      </div>
+      <PageHeader
+        title="Platform Analytics"
+        description="Platform-wide registration growth, job publication trends, and application lifecycle distribution."
+      />
 
-      <div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-3">
+      {/* Filters */}
+      <div className="grid gap-3 rounded-2xl border border-[#DDE7E1] bg-white p-4 shadow-sm sm:grid-cols-3">
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-600">Start Date</label>
+          <label className="mb-1 block text-xs font-semibold text-[#64746C]">Start Date</label>
           <input
             type="date"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="w-full rounded-xl border border-[#DDE7E1] px-3 py-2 text-sm text-[#172B24]"
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-600">End Date</label>
+          <label className="mb-1 block text-xs font-semibold text-[#64746C]">End Date</label>
           <input
             type="date"
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="w-full rounded-xl border border-[#DDE7E1] px-3 py-2 text-sm text-[#172B24]"
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-600">Grouping</label>
+          <label className="mb-1 block text-xs font-semibold text-[#64746C]">Group Trend By</label>
           <select
             value={groupBy}
             onChange={(e) => setGroupBy(e.target.value as AnalyticsGroupBy)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="w-full rounded-xl border border-[#DDE7E1] bg-white px-3 py-2 text-sm text-[#172B24]"
           >
-            <option value="Day">Daily</option>
-            <option value="Week">Weekly</option>
-            <option value="Month">Monthly</option>
+            <option value="Day">Day</option>
+            <option value="Week">Week</option>
+            <option value="Month">Month</option>
           </select>
         </div>
       </div>
 
-      {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          Failed to load platform analytics.
+      {d && (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard label="Registered Users" value={d.totalUsers} icon={Users} />
+          <StatCard label="Companies" value={d.totalCompanies} icon={Building2} />
+          <StatCard label="Published Jobs" value={d.totalPublishedJobs} icon={Briefcase} />
+          <StatCard
+            label="Applications & Hires"
+            value={d.totalApplications}
+            sub={`${d.totalHires} confirmed hires`}
+            icon={BarChart3}
+          />
         </div>
       )}
 
-      {isLoading ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-          Loading analytics...
-        </div>
-      ) : data ? (
+      {analyticsQuery.isLoading ? (
+        <StatGridSkeleton />
+      ) : analyticsQuery.isError || !a ? (
+        <ErrorState
+          message={extractApiErrorMessage(analyticsQuery.error, 'Failed to load platform analytics.')}
+          onRetry={() => analyticsQuery.refetch()}
+        />
+      ) : (
         <div className="grid gap-6 lg:grid-cols-2">
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <h2 className="text-base font-semibold text-slate-900">User Registrations Over Time</h2>
-            <div className="mt-4 h-64">
-              {data.userRegistrationsOverTime.length === 0 ? (
-                <div className="flex h-full items-center justify-center text-sm text-slate-500">No data</div>
-              ) : (
+          {/* User Registrations */}
+          <div className="rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-sm space-y-4">
+            <h2 className="font-heading text-base font-bold text-[#172B24]">
+              User Registrations Over Time
+            </h2>
+            {a.userRegistrationsOverTime.length === 0 ? (
+              <EmptyState
+                icon={Users}
+                title="No data is available for the selected period"
+                description="No user registrations recorded in this timeframe."
+              />
+            ) : (
+              <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={data.userRegistrationsOverTime}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis dataKey="label" tick={{ fontSize: 12 }} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                    <Tooltip />
-                    <Line type="monotone" dataKey="count" name="Users" stroke="#4f46e5" strokeWidth={2} />
-                  </LineChart>
+                  <AreaChart data={a.userRegistrationsOverTime}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#DDE7E1" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#64746C' }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64746C' }} />
+                    <Tooltip contentStyle={{ borderRadius: 12, borderColor: '#DDE7E1', fontSize: 12 }} />
+                    <Area
+                      type="monotone"
+                      dataKey="count"
+                      name="Users"
+                      stroke="#075E46"
+                      fill="#E8F4EE"
+                      strokeWidth={2}
+                      isAnimationActive={false}
+                    />
+                  </AreaChart>
                 </ResponsiveContainer>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <h2 className="text-base font-semibold text-slate-900">Job Publications Over Time</h2>
-            <div className="mt-4 h-64">
-              {data.jobPublicationsOverTime.length === 0 ? (
-                <div className="flex h-full items-center justify-center text-sm text-slate-500">No data</div>
-              ) : (
+          {/* Applications Over Time */}
+          <div className="rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-sm space-y-4">
+            <h2 className="font-heading text-base font-bold text-[#172B24]">
+              Applications Over Time
+            </h2>
+            {a.applicationsOverTime.length === 0 ? (
+              <EmptyState
+                icon={BarChart3}
+                title="No data is available for the selected period"
+                description="No candidate applications recorded in this timeframe."
+              />
+            ) : (
+              <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={data.jobPublicationsOverTime}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis dataKey="label" tick={{ fontSize: 12 }} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                    <Tooltip />
-                    <Line type="monotone" dataKey="count" name="Jobs Published" stroke="#10b981" strokeWidth={2} />
-                  </LineChart>
+                  <AreaChart data={a.applicationsOverTime}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#DDE7E1" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#64746C' }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64746C' }} />
+                    <Tooltip contentStyle={{ borderRadius: 12, borderColor: '#DDE7E1', fontSize: 12 }} />
+                    <Area
+                      type="monotone"
+                      dataKey="count"
+                      name="Applications"
+                      stroke="#0D8A62"
+                      fill="#E8F4EE"
+                      strokeWidth={2}
+                      isAnimationActive={false}
+                    />
+                  </AreaChart>
                 </ResponsiveContainer>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <h2 className="text-base font-semibold text-slate-900">Applications Over Time</h2>
-            <div className="mt-4 h-64">
-              {data.applicationsOverTime.length === 0 ? (
-                <div className="flex h-full items-center justify-center text-sm text-slate-500">No data</div>
-              ) : (
+          {/* Jobs by Status */}
+          <div className="rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-sm space-y-4">
+            <h2 className="font-heading text-base font-bold text-[#172B24]">Jobs by Status</h2>
+            {a.jobsByStatus.length === 0 ? (
+              <EmptyState
+                icon={Briefcase}
+                title="No jobs recorded"
+                description="Job status counts will appear here."
+              />
+            ) : (
+              <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={data.applicationsOverTime}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis dataKey="label" tick={{ fontSize: 12 }} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                    <Tooltip />
-                    <Line type="monotone" dataKey="count" name="Applications" stroke="#f59e0b" strokeWidth={2} />
-                  </LineChart>
-                </ResponsiveContainer>
-              )}
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <h2 className="text-base font-semibold text-slate-900">Applications by Current Status</h2>
-            <div className="mt-4 h-64">
-              {data.applicationsByStatus.length === 0 ? (
-                <div className="flex h-full items-center justify-center text-sm text-slate-500">No data</div>
-              ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={data.applicationsByStatus}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                    <Tooltip />
-                    <Bar dataKey="count" name="Count" fill="#4f46e5" radius={[4, 4, 0, 0]} />
+                  <BarChart data={a.jobsByStatus}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#DDE7E1" vertical={false} />
+                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64746C' }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64746C' }} />
+                    <Tooltip contentStyle={{ borderRadius: 12, borderColor: '#DDE7E1', fontSize: 12 }} />
+                    <Bar dataKey="count" name="Jobs" fill="#075E46" radius={[6, 6, 0, 0]} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
-              )}
-            </div>
+              </div>
+            )}
+          </div>
+
+          {/* Applications by Status */}
+          <div className="rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-sm space-y-4">
+            <h2 className="font-heading text-base font-bold text-[#172B24]">
+              Applications by Status
+            </h2>
+            {a.applicationsByStatus.length === 0 ? (
+              <EmptyState
+                icon={BarChart3}
+                title="No applications recorded"
+                description="Application lifecycle status counts will appear here."
+              />
+            ) : (
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={a.applicationsByStatus}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#DDE7E1" vertical={false} />
+                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64746C' }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64746C' }} />
+                    <Tooltip contentStyle={{ borderRadius: 12, borderColor: '#DDE7E1', fontSize: 12 }} />
+                    <Bar dataKey="count" name="Applications" fill="#0D8A62" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
           </div>
         </div>
-      ) : null}
+      )}
     </div>
   );
 }

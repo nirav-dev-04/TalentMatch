@@ -62,8 +62,11 @@
   - Enhanced `CandidateMatchesPage.tsx` with deterministic skill-gap improvement guidance & scoring weight breakdown, and added `ConfirmationDialog` for `Rejected` transitions in `RecruiterPipelinePage.tsx`.
   - Updated `docs/AI_INTEGRATION.md` and verified both backend tests (`dotnet test`) and frontend production build (`npm --prefix frontend run build`).
 
+- **Phase 9.6: Complete Admin Portal UI/UX Redesign**
+  - Redesigned `AdminLayout.tsx` with a dark forest-green (`#102C24`) collapsible sidebar (`260px` / `76px`), grouped Overview/Management/Trust and Safety/Monitoring navigation, sticky topbar with breadcrumbs, `NotificationBell`, Admin account dropdown (`/admin/settings` added in `App.tsx`), and mobile drawer.
+  - Redesigned all 8 Admin pages using the Emerald Enterprise design system (`Manrope` + `Inter`, `motion/react` with `useReducedMotion()`, `EmeraldPrimitives`, Recharts, and `useToast()`): `AdminDashboardPage`, `AdminUsersPage`, `AdminCompaniesPage`, `AdminJobsPage`, `AdminReportsPage`, `AdminAnalyticsPage`, `AdminAiPage` (quota progress indicators + Generative AI vs Deterministic Matching transparency accordion + safe retry), and `AdminAuditLogsPage` (append-only log table + Previous/Updated state drawer).
+
 ## Pending Tasks
-- **Phase 9.6: Admin Portal UI/UX Redesign** (if scheduled)
 - **Phase 10: Testing and Deployment Preparation**
 
 ## Known Issues & Notes
