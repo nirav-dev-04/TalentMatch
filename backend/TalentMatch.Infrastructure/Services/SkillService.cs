@@ -14,23 +14,38 @@ public static class SkillNormalizer
     {
         ["csharp"] = "c#",
         ["c sharp"] = "c#",
-        ["asp.net"] = "asp.net core",
+        ["c-sharp"] = "c#",
+        ["asp .net core"] = "asp.net core",
         ["aspnet core"] = "asp.net core",
         ["asp net core"] = "asp.net core",
         ["postgres"] = "postgresql",
+        ["postgres sql"] = "postgresql",
         ["ef core"] = "entity framework core",
+        ["ef-core"] = "entity framework core",
         ["efcore"] = "entity framework core",
         ["js"] = "javascript",
         ["ts"] = "typescript",
         ["reactjs"] = "react",
         ["react.js"] = "react",
+        ["react js"] = "react",
+        ["nodejs"] = "node.js",
+        ["node js"] = "node.js",
+        ["nextjs"] = "next.js",
+        ["next js"] = "next.js",
+        ["tailwindcss"] = "tailwind css",
         ["rest apis"] = "rest api",
         ["restful api"] = "rest api",
+        ["restful apis"] = "rest api",
         ["amazon web services"] = "aws"
     };
 
     public static string Normalize(string rawName)
     {
+        if (string.IsNullOrWhiteSpace(rawName))
+        {
+            return string.Empty;
+        }
+
         var cleaned = string.Join(' ', rawName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries));
         if (Aliases.TryGetValue(cleaned, out var canonical))
         {
@@ -52,13 +67,33 @@ public static class SkillNormalizer
             "javascript" => "JavaScript",
             "typescript" => "TypeScript",
             "react" => "React",
+            "node.js" => "Node.js",
+            "next.js" => "Next.js",
+            "tailwind css" => "Tailwind CSS",
             "rest api" => "REST API",
             "aws" => "AWS",
             "sql" => "SQL",
             "mysql" => "MySQL",
             "mongodb" => "MongoDB",
-            _ => string.Join(' ', rawName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            _ => string.Join(' ', (rawName ?? string.Empty).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries))
         };
+    }
+
+    /// <summary>
+    /// Returns all known canonical/alias forms for a normalized skill so boundary-aware
+    /// keyword matching in project/work text recognizes equivalent terms without false positives.
+    /// </summary>
+    public static IReadOnlyList<string> GetEquivalentTerms(string normalizedSkill)
+    {
+        var terms = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { normalizedSkill };
+        foreach (var kvp in Aliases)
+        {
+            if (string.Equals(kvp.Value, normalizedSkill, StringComparison.OrdinalIgnoreCase))
+            {
+                terms.Add(kvp.Key);
+            }
+        }
+        return terms.ToList();
     }
 }
 

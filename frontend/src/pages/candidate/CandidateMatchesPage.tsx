@@ -343,11 +343,35 @@ export function CandidateMatchesPage() {
                     <p className="text-[#64746C]">All required skills confirmed.</p>
                   )}
                 </div>
+
+                {selectedRec.unconfirmedSkills.length > 0 && (
+                  <div className="rounded-xl border border-[#DDE7E1] bg-[#F5F8F6] p-3.5 space-y-1.5">
+                    <p className="font-semibold text-[#172B24]">How to Strengthen Your Evidence</p>
+                    <ul className="list-disc pl-4 space-y-1 text-[#64746C]">
+                      <li>
+                        If you already have experience with{' '}
+                        <span className="font-medium text-[#172B24]">
+                          {selectedRec.unconfirmedSkills.slice(0, 3).join(', ')}
+                        </span>
+                        , add them to your Profile Skills or describe them in your Projects.
+                      </li>
+                      <li>
+                        Only add skills and project experience that you genuinely possess.
+                      </li>
+                    </ul>
+                  </div>
+                )}
+
+                <div className="rounded-xl border border-[#DDE7E1] bg-[#E8F4EE]/40 p-3 text-[11px] text-[#64746C]">
+                  Deterministic weights: <strong className="text-[#172B24]">Required Skills 60%</strong> ·{' '}
+                  <strong className="text-[#172B24]">Experience 15%</strong> ·{' '}
+                  <strong className="text-[#172B24]">Projects &amp; Work 15%</strong> ·{' '}
+                  <strong className="text-[#172B24]">Preferred Skills 10%</strong>.
+                </div>
               </div>
 
               <p className="text-[11px] text-[#64746C]">
-                Note: Compatibility scores are deterministic and advisory only. Missing evidence is
-                marked unconfirmed rather than failure.
+                Note: Relevance scores are deterministic indicators based on your profile evidence and never replace human review.
               </p>
 
               <div className="flex justify-end gap-2 pt-2">

@@ -55,8 +55,15 @@
   - Redesigned all 11 Recruiter Portal pages using the Emerald Enterprise design system (`Manrope` + `Inter`, `motion/react` with `useReducedMotion()`, `EmeraldPrimitives`, and `useToast()`): `RecruiterDashboardPage`, `RecruiterCompanyPage`, `RecruiterJobsPage`, `RecruiterJobDetailsPage`, `RecruiterJobWizardPage` (5-step wizard + AI Job Description Generator review flow), `RecruiterJobMatchingPage` (job selector, deterministic 60/15/15/10 weight breakdown, `ProgressRing`), `RecruiterApplicantsPage`, `RecruiterApplicationDetailsPage` (tabbed evaluation, embedded PDF preview modal with fullscreen toggle, match recalculation, interview scheduling, offer issuance, hire confirmation), `RecruiterPipelinePage` (drag-and-drop + keyboard-accessible Kanban board), `RecruiterInterviewsPage` (feedback modal & status actions), and `RecruiterAnalyticsPage` (Recharts visualizations).
   - Verified `npm --prefix frontend run build` passes with 0 TypeScript or Vite errors.
 
+- **Phase 9.5: Advanced AI, Intelligent Matching & ATS Experience Optimization**
+  - Audited `DeterministicMatchingEngine`, `SkillNormalizer`, `AiQuotaCoordinator`, `ResumeParserService`, and ATS pipeline flows.
+  - Refined `SkillNormalizer` (removed `asp.net` -> `asp.net core` false equivalence, added controlled aliases for `asp .net core`, `node.js`, `next.js`, `tailwind css`, `c-sharp`, `ef-core`) and upgraded `DeterministicMatchingEngine` to use boundary-aware regex + alias expansion (`ContainsSkillTerm`) for project/work evidence so `"Java"` never falsely evidences `"JavaScript"`.
+  - Added `MatchingAndNormalizationTests.cs` (18 unit tests covering controlled aliases, distinct-technology separation, boundary-aware project evidence, and insufficient-evidence null scoring).
+  - Enhanced `CandidateMatchesPage.tsx` with deterministic skill-gap improvement guidance & scoring weight breakdown, and added `ConfirmationDialog` for `Rejected` transitions in `RecruiterPipelinePage.tsx`.
+  - Updated `docs/AI_INTEGRATION.md` and verified both backend tests (`dotnet test`) and frontend production build (`npm --prefix frontend run build`).
+
 ## Pending Tasks
-- **Phase 9.5: Admin Portal UI/UX Redesign**
+- **Phase 9.6: Admin Portal UI/UX Redesign** (if scheduled)
 - **Phase 10: Testing and Deployment Preparation**
 
 ## Known Issues & Notes

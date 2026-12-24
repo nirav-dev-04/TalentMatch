@@ -9,6 +9,7 @@ import type { ApplicationStatus } from '../../types/applications';
 import { useToast } from '../../components/ui/ToastContext';
 import {
   CardListSkeleton,
+  ConfirmationDialog,
   EmptyState,
   ErrorState,
   PageHeader,
@@ -38,6 +39,11 @@ export function RecruiterPipelinePage() {
     candidateName: string;
   } | null>(null);
   const [dragOverStage, setDragOverStage] = useState<ApplicationStatus | null>(null);
+  const [pendingReject, setPendingReject] = useState<{
+    appId: string;
+    stamp: string;
+    candidateName: string;
+  } | null>(null);
 
   const { data: jobsData } = useQuery({
     queryKey: ['recruiter-jobs-dropdown'],
@@ -100,6 +106,15 @@ export function RecruiterPipelinePage() {
     }
 
     if (transitionMutation.isPending) return;
+    if (targetStage === 'Rejected') {
+      setPendingReject({
+        appId: current.id,
+        stamp: current.concurrencyStamp,
+        candidateName: current.candidateName,
+      });
+      return;
+    }
+
     transitionMutation.mutate({
       appId: current.id,
       newStatus: targetStage,
@@ -275,12 +290,21 @@ export function RecruiterPipelinePage() {
                                 aria-label={`Move ${app.candidateName}`}
                                 onChange={(e) => {
                                   if (!e.target.value) return;
+                                  const nextStatus = e.target.value as ApplicationStatus;
+                                  e.target.value = '';
+                                  if (nextStatus === 'Rejected') {
+                                    setPendingReject({
+                                      appId: app.id,
+                                      stamp: app.concurrencyStamp,
+                                      candidateName: app.candidateName,
+                                    });
+                                    return;
+                                  }
                                   transitionMutation.mutate({
                                     appId: app.id,
-                                    newStatus: e.target.value as ApplicationStatus,
+                                    newStatus: nextStatus,
                                     stamp: app.concurrencyStamp,
                                   });
-                                  e.target.value = '';
                                 }}
                                 className="rounded-lg border border-[#DDE7E1] bg-white px-2 py-1 text-[11px] font-medium text-[#172B24] focus:border-[#075E46] focus:outline-none"
                               >
@@ -305,6 +329,29 @@ export function RecruiterPipelinePage() {
           })}
         </div>
       )}
+
+      <ConfirmationDialog
+        open={Boolean(pendingReject)}
+        title="Reject Candidate"
+        description={
+          pendingReject
+            ? `Are you sure you want to reject ${pendingReject.candidateName}? Any active interviews will be cancelled.`
+            : ''
+        }
+        confirmLabel="Reject Candidate"
+        variant="danger"
+        isPending={transitionMutation.isPending}
+        onCancel={() => setPendingReject(null)}
+        onConfirm={() => {
+          if (!pendingReject) return;
+          transitionMutation.mutate({
+            appId: pendingReject.appId,
+            newStatus: 'Rejected',
+            stamp: pendingReject.stamp,
+          });
+          setPendingReject(null);
+        }}
+      />
     </div>
   );
 }

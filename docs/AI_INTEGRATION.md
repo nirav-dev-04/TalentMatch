@@ -29,3 +29,8 @@ Calculates explainable scores purely in C# using persisted profile/resume snapsh
 - Preferred skills coverage: **10%**
 - Missing criteria are excluded and remaining weights normalized transparently; missing candidate evidence is marked unknown rather than treated as failure.
 - Recalculating matches does **not** trigger external Groq API calls.
+
+## Skill Normalization & Boundary-Aware Evidence (`SkillNormalizer`)
+- **Controlled Aliases**: Maps equivalent variants (`c#`/`c sharp`/`c-sharp`, `asp.net core`/`asp .net core`/`aspnet core`, `postgresql`/`postgres`, `entity framework core`/`ef core`, `javascript`/`js`, `typescript`/`ts`, `react`/`react.js`/`reactjs`, `node.js`/`nodejs`, `next.js`/`nextjs`, `rest api`/`restful api`, `aws`/`amazon web services`).
+- **False-Positive Prevention**: Distinct technologies are never equated (`Java` != `JavaScript`, `SQL` != `PostgreSQL`, `ASP.NET` != `ASP.NET Core`, `Entity Framework` != `Entity Framework Core`, `React` != `Angular`).
+- **Boundary-Aware Project/Work Evidence**: `DeterministicMatchingEngine.ContainsSkillTerm` uses alphanumeric boundary regex + alias expansion so `"Java"` in project descriptions does not falsely evidence `"JavaScript"`, while `"Postgres"` accurately evidences `"PostgreSQL"`.

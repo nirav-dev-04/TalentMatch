@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using TalentMatch.Application.DTOs.AI;
 using TalentMatch.Domain.Entities;
 using TalentMatch.Domain.Enums;
@@ -124,7 +125,7 @@ public static class DeterministicMatchingEngine
                     .ToList();
 
                 var keywordBlob = string.Join(" ", candidate.ProjectAndWorkKeywords).ToLowerInvariant();
-                var evidencedCount = targetSkillNames.Count(sk => keywordBlob.Contains(sk));
+                var evidencedCount = targetSkillNames.Count(sk => ContainsSkillTerm(keywordBlob, sk));
                 var evidenceScore = targetSkillNames.Count == 0
                     ? 100m
                     : Math.Min(100m, Math.Round((decimal)evidencedCount / targetSkillNames.Count * 100m, 2));
@@ -230,6 +231,25 @@ public static class DeterministicMatchingEngine
             matchedPreferred,
             evidenceItems,
             explanation);
+    }
+
+    private static bool ContainsSkillTerm(string keywordBlob, string normalizedSkill)
+    {
+        if (string.IsNullOrWhiteSpace(keywordBlob) || string.IsNullOrWhiteSpace(normalizedSkill))
+        {
+            return false;
+        }
+
+        foreach (var term in SkillNormalizer.GetEquivalentTerms(normalizedSkill))
+        {
+            var pattern = $@"(?<![a-z0-9]){Regex.Escape(term)}(?![a-z0-9])";
+            if (Regex.IsMatch(keywordBlob, pattern, RegexOptions.IgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static int ExperienceLevelToMinYears(ExperienceLevel level) => level switch
