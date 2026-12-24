@@ -1,0 +1,46 @@
+# TalentMatch — Project Progress
+
+## Current Phase
+- **Phase 8.5: Final Functional Audit and Stability Check** — Completed (Functional baseline verified; ready for Phase 9 UI/UX Redesign)
+
+## Completed Features
+- **Phase 1: Project Foundation** — Solution structure, PostgreSQL/Npgsql, Swagger/OpenAPI, ProblemDetails, CORS, health checks, React + TypeScript + Vite.
+- **Phase 2: Authentication and Authorization** — ASP.NET Core Identity, JWT + RefreshToken rotation/reuse detection, rate limiting, `InitialAuth` migration, Auth UI, `NU1903` resolved (`Microsoft.Bcl.Cryptography` `11.0.1`).
+- **Phase 3: Candidate Profile and Resume Management** — Candidate profiles, education, experience, normalized skills + 18-skill seed, projects, certifications, private PDF resume storage, profile completion, `CandidateProfileModule` migration, Candidate Portal UI.
+- **Phase 4: Company and Job Management** — `Company`, `RecruiterProfile`, `Job`, `JobSkill`, `SavedJob`, Admin verification, public job search, `CompanyJobManagementModule` migration, Recruiter Portal & Job Search UI.
+- **Phase 5: Job Applications and Applicant Tracking System (ATS)** — `JobApplication`, `ApplicationStatusHistory`, `RecruiterNote`, concurrency protection, `ApplicationTrackingModule` migration, Candidate & Recruiter ATS UI.
+- **Phase 6: AI Integration** — Provider-independent AI layer, `PdfPig`, background `AiProcessingJob` queue, `ResumeParseResult`, `DeterministicMatchingEngine`, `MatchResult`, `JobRecommendationService`, `AiIntegrationModule` migration, AI UI.
+- **Phase 7: Interview Management and Notifications**
+  - Implemented `Interview`, `InterviewFeedback`, `Offer`, and `Notification` entities, configurations, and `InterviewNotificationModule` PostgreSQL migration (`20261223095045_InterviewNotificationModule`).
+  - Implemented `InterviewService` (multi-round scheduling, candidate & company-wide interviewer conflict detection, reschedule, cancel with status recalculation, complete, no-show, private feedback).
+  - Implemented `OfferService` (issue offer, accept/decline with deadline enforcement, withdraw, explicit recruiter hire confirmation with vacancy concurrency guard).
+  - Implemented `NotificationService` (deduplication, unread count, mark read/all read) and `InterviewReminderWorker` (24-hour reminder background service).
+  - Updated `ApplicationService` and both dashboards with transactional notifications, withdrawal/rejection interview cancellation, and real interview/offer metrics.
+  - Built `NotificationBell`, `CandidateInterviewsPage`, `CandidateOffersPage`, `RecruiterInterviewsPage`, and Schedule/Offer/Confirm Hire controls on `RecruiterApplicationDetailsPage`.
+- **Phase 8: Analytics and Administration**
+  - Implemented `JobModerationStatus` (`Normal`, `UnderReview`, `Restricted`) on `Job`, plus `JobReport` and append-only `AuditLog` entities with `AnalyticsAdministrationModule` PostgreSQL migration (`20261223100422_AnalyticsAdministrationModule`).
+  - Implemented `RecruiterAnalyticsService` (company-scoped DB aggregations, `ApplicationStatusHistory` historical funnel vs current status counts, date-range/job/grouping filters, `null` unavailable rates/averages, non-stale AI score distribution).
+  - Implemented `AdminService` (dashboard metrics, platform analytics trends, user search/filter/suspend/reactivate with refresh token revocation and self/admin protection, company management with required rejection/suspension reasons, notifications, and suspension enforcement).
+  - Implemented `JobModerationAndReportService` (job moderation, authenticated job reporting with duplicate-unresolved protection, report resolution) and `AiMonitoringService` (overview, job queue, safe retry).
+  - Built `RecruiterAnalyticsPage` (Recharts), `AdminLayout` with 8 Admin pages (`/admin/dashboard`, `/users`, `/companies`, `/jobs`, `/reports`, `/analytics`, `/ai`, `/audit-logs`), `AccountSettingsPage`, and Job Report modal on `JobDetailsPage`.
+  - Created `docs/FUNCTIONAL_ACCEPTANCE_CHECKLIST.md` and verified all 38 backend integration tests pass.
+
+- **Phase 6.1: Live Groq AI Integration, Optimization & Verification**
+  - Configured `appsettings.json` and `AiSettings.cs` for GroqCloud (`OpenAICompatible`, `https://api.groq.com/openai/v1`, `openai/gpt-oss-20b`, `MaxCompletionTokens: 1400`, `ReasoningEffort: "low"`, conservative budgets: 8 RPM / 90 RPD / 6,500 TPM / 180,000 TPD).
+  - Fixed endpoint normalization in `ConfiguredAiProvider` (`/chat/completions` vs `/v1/chat/completions`), added strict `json_schema` output support, Groq `usage` + `x-ratelimit-*` + `Retry-After` parsing, and non-retryable handling for 400/401/403/404.
+  - Implemented `AiQuotaCoordinator` (1-at-a-time concurrency, sliding-window RPM/TPM & daily UTC budget, DB-seeded daily usage) and `AiUsageLog` persistence (`Phase61AiLiveIntegration` migration created; apply with `dotnet ef database update`).
+  - Added SHA-256 `Resume.ContentHash` duplicate-parse reuse and `JobAiService` extraction caching.
+  - Updated `AdminAiPage.tsx` with locally tracked daily usage & estimated remaining budget.
+  - Live Groq API smoke test & real-resume verification remain **pending** until `AI:ApiKey` is added via Visual Studio User Secrets and PostgreSQL is started for migration application.
+- **Phase 8.5: Final Functional Audit & Stability Check**
+  - Fixed Phase 8 `/api` route prefix mismatches across `phase8Service.ts` and added explicit error/authorization state handling on all 6 list-based Admin pages.
+  - Implemented `Withdrawn → Applied` reapplication (`POST /api/applications/{id}/reapply` and `POST /api/jobs/{jobId}/apply`) preserving prior `ApplicationStatusHistory` entries, with Reapply UI on `CandidateApplicationDetailsPage`, `CandidateApplicationsPage`, and `JobDetailsPage`.
+  - Audited all frontend service URLs, backend controller authorization policies, `MatchingService` deterministic recalculation (zero Groq calls), secret hygiene, and database health (`/health/db` Healthy).
+  - Verified **50/50** backend tests pass (`dotnet test TalentMatch.slnx`) and frontend production build succeeds (`npm run build`, 0 errors).
+
+## Pending Tasks
+- **Phase 9: Final Frontend Integration & Workable-Inspired UI/UX Redesign**
+- **Phase 10: Testing and Deployment Preparation**
+
+## Known Issues & Notes
+- Complete Workable-inspired UI/UX redesign is scheduled for Phase 9.

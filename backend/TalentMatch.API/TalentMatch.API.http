@@ -1,0 +1,11 @@
+@TalentMatch.API_HostAddress = http://localhost:5285
+
+GET {{TalentMatch.API_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{TalentMatch.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

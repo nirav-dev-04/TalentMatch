@@ -1,0 +1,14 @@
+namespace TalentMatch.Domain.Enums;
+
+public enum ApplicationStatus
+{
+    Applied = 1,
+    UnderReview = 2,
+    Shortlisted = 3,
+    InterviewScheduled = 4,
+    InterviewCompleted = 5,
+    OfferIssued = 6,
+    Hired = 7,
+    Rejected = 8,
+    Withdrawn = 9
+}

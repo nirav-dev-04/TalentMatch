@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="TalentMatch.API/TalentMatch.API.csproj" />
+  <Project Path="TalentMatch.Application/TalentMatch.Application.csproj" />
+  <Project Path="TalentMatch.Domain/TalentMatch.Domain.csproj" />
+  <Project Path="TalentMatch.Infrastructure/TalentMatch.Infrastructure.csproj" />
+  <Project Path="TalentMatch.Tests/TalentMatch.Tests.csproj" />
+</Solution>
