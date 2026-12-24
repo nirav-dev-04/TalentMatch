@@ -1,233 +1,690 @@
 import { useQuery } from '@tanstack/react-query';
+import { motion, useReducedMotion } from 'motion/react';
 import {
-  AlertCircle,
-  Archive,
+  AlertTriangle,
+  ArrowRight,
+  Award,
   Briefcase,
   Building2,
+  Calendar,
   CheckCircle2,
-  FileEdit,
-  Loader2,
+  Clock,
+  Kanban,
+  MapPin,
   Plus,
-  XCircle,
+  ShieldAlert,
+  Sparkles,
+  UserCheck,
+  Users,
+  Video,
 } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { useAuth } from '../../features/auth/AuthContext';
 import { extractApiErrorMessage } from '../../services/api';
+import { interviewService } from '../../services/interviewService';
+import { recruiterAnalyticsService } from '../../services/phase8Service';
 import { recruiterService } from '../../services/recruiterService';
+import {
+  CardListSkeleton,
+  EmptyState,
+  ErrorState,
+  SemanticStatusBadge,
+  StatCard,
+  StatGridSkeleton,
+} from '../../components/ui/EmeraldPrimitives';
+
+type DateRangeOption = '30' | '90' | 'all';
+
+function getStartDateIso(range: DateRangeOption): string | undefined {
+  if (range === 'all') return undefined;
+  const days = range === '30' ? 30 : 90;
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  return d.toISOString();
+}
 
 export function RecruiterDashboardPage() {
   const { user } = useAuth();
+  const prefersReducedMotion = useReducedMotion();
+  const [dateRange, setDateRange] = useState<DateRangeOption>('30');
 
-  const { data: dashboard, isLoading, isError, error } = useQuery({
+  const startDate = getStartDateIso(dateRange);
+
+  const dashboardQuery = useQuery({
     queryKey: ['recruiter-dashboard'],
     queryFn: recruiterService.getDashboard,
   });
 
-  if (isLoading) {
+  const companyQuery = useQuery({
+    queryKey: ['recruiter-company'],
+    queryFn: recruiterService.getMyCompany,
+    enabled: Boolean(dashboardQuery.data?.hasCompany),
+    retry: false,
+  });
+
+  const jobsQuery = useQuery({
+    queryKey: ['recruiter-dashboard-jobs'],
+    queryFn: () => recruiterService.getRecruiterJobs({ page: 1, pageSize: 5 }),
+    enabled: Boolean(dashboardQuery.data?.hasCompany),
+  });
+
+  const interviewsQuery = useQuery({
+    queryKey: ['recruiter-dashboard-interviews'],
+    queryFn: () => interviewService.getRecruiterInterviews({ upcomingOnly: true, page: 1, pageSize: 5 }),
+    enabled: Boolean(dashboardQuery.data?.hasCompany),
+  });
+
+  const activityQuery = useQuery({
+    queryKey: ['recruiter-dashboard-activity', dateRange],
+    queryFn: () =>
+      recruiterAnalyticsService.getApplicationsOverTime({
+        startDate,
+        groupBy: dateRange === '90' || dateRange === 'all' ? 'Week' : 'Day',
+      }),
+    enabled: Boolean(dashboardQuery.data?.hasCompany),
+  });
+
+  const funnelQuery = useQuery({
+    queryKey: ['recruiter-dashboard-funnel', dateRange],
+    queryFn: () => recruiterAnalyticsService.getFunnel({ startDate }),
+    enabled: Boolean(dashboardQuery.data?.hasCompany),
+  });
+
+  if (dashboardQuery.isLoading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-7 h-7 animate-spin text-[#4F46E5]" />
+      <div className="space-y-6">
+        <div className="h-44 rounded-2xl bg-white border border-[#DDE7E1] animate-pulse" />
+        <StatGridSkeleton />
+        <CardListSkeleton count={3} />
       </div>
     );
   }
 
-  if (isError || !dashboard) {
+  if (dashboardQuery.isError || !dashboardQuery.data) {
     return (
-      <div className="rounded-2xl border border-red-200 bg-red-50 p-6 flex items-start gap-3 text-sm text-[#DC2626]">
-        <AlertCircle className="w-5 h-5 shrink-0" />
-        <span>{extractApiErrorMessage(error, 'Failed to load recruiter dashboard.')}</span>
-      </div>
+      <ErrorState
+        message={extractApiErrorMessage(dashboardQuery.error, 'Failed to load recruiter dashboard.')}
+        onRetry={() => dashboardQuery.refetch()}
+      />
     );
   }
+
+  const dashboard = dashboardQuery.data;
+  const company = companyQuery.data;
+
+  const funnelData = funnelQuery.data?.stages
+    ? funnelQuery.data.stages.map((s) => ({ stage: s.stage, count: s.historicalCount }))
+    : [];
+
+  const applicantCountMap = new Map(
+    (dashboard.jobApplicantCounts ?? []).map((j) => [j.jobId, j.applicantCount])
+  );
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-[#111827]">
-            Welcome, {user?.fullName}
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Manage your company profile and job postings.
-          </p>
-        </div>
+      {/* Section A: Welcome Banner */}
+      <motion.section
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28 }}
+        className="overflow-hidden rounded-2xl border border-[#DDE7E1] bg-white shadow-sm"
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
+          <div className="lg:col-span-7 p-6 sm:p-8 space-y-4">
+            <div className="inline-flex items-center gap-2 rounded-full bg-[#E8F4EE] px-3 py-1 text-xs font-semibold text-[#075E46]">
+              <Sparkles className="h-3.5 w-3.5" />
+              {company?.name ? company.name : 'Recruiter Workspace'}
+            </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            to="/recruiter/jobs"
-            className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-sm font-medium text-[#111827]"
-          >
-            Manage Jobs
-          </Link>
-          {dashboard.hasCompany && (
-            <Link
-              to="/recruiter/jobs/create"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-sm font-medium"
-            >
-              <Plus className="w-4 h-4" />
-              Create Job
-            </Link>
-          )}
-        </div>
-      </div>
+            <div>
+              <h1 className="font-heading text-2xl font-extrabold tracking-tight text-[#172B24] sm:text-3xl">
+                Welcome back, {user?.fullName?.split(' ')[0] || 'Recruiter'}
+              </h1>
+              <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-[#64746C]">
+                {dashboard.hasCompany
+                  ? `You have ${dashboard.publishedJobs} published opening${dashboard.publishedJobs === 1 ? '' : 's'} and ${dashboard.newApplications} new application${dashboard.newApplications === 1 ? '' : 's'} awaiting review.`
+                  : 'Complete your company profile to start posting jobs, running AI candidate matching, and scheduling interviews.'}
+              </p>
+            </div>
 
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              {dashboard.hasCompany ? (
+                <>
+                  <Link
+                    to="/recruiter/jobs/create"
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#075E46] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0D8A62]"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Create Job
+                  </Link>
+                  <Link
+                    to="/recruiter/pipeline"
+                    className="inline-flex items-center gap-2 rounded-xl border border-[#DDE7E1] bg-[#F5F8F6] px-4 py-2.5 text-sm font-semibold text-[#172B24] transition-colors hover:border-[#0D8A62] hover:bg-[#E8F4EE] hover:text-[#075E46]"
+                  >
+                    <Kanban className="h-4 w-4" />
+                    View Hiring Pipeline
+                  </Link>
+                </>
+              ) : (
+                <Link
+                  to="/recruiter/company"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#075E46] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0D8A62]"
+                >
+                  <Building2 className="h-4 w-4" />
+                  Set Up Company Profile
+                </Link>
+              )}
+            </div>
+          </div>
+
+          <div className="hidden lg:block lg:col-span-5 h-full min-h-[220px] relative bg-[#102C24]">
+            <img
+              src="/images/recruiter-review.jpg"
+              alt="Recruiter reviewing candidate profiles in a modern office"
+              className="h-full w-full object-cover opacity-90"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-white via-white/20 to-transparent" />
+          </div>
+        </div>
+      </motion.section>
+
+      {/* Onboarding Prompt if no company */}
       {!dashboard.hasCompany ? (
-        <div className="bg-white rounded-2xl border border-indigo-200 shadow-sm p-6 space-y-4">
-          <div className="flex items-start gap-3">
-            <div className="h-10 w-10 rounded-xl bg-[#4F46E5]/10 text-[#4F46E5] flex items-center justify-center shrink-0">
-              <Building2 className="w-5 h-5" />
+        <div className="rounded-2xl border border-[#0D8A62]/30 bg-white p-6 shadow-sm space-y-4">
+          <div className="flex items-start gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E8F4EE] text-[#075E46]">
+              <Building2 className="h-5 w-5" />
             </div>
             <div className="space-y-1">
-              <h2 className="text-base font-semibold text-[#111827]">Complete Company Onboarding</h2>
-              <p className="text-sm text-slate-600">
-                Create your company profile before drafting or publishing job postings. New companies start with Pending verification status.
+              <h2 className="font-heading text-base font-bold text-[#172B24]">
+                Complete Company Onboarding
+              </h2>
+              <p className="text-sm text-[#64746C]">
+                Create your company profile before drafting or publishing job postings. New companies start with Pending verification status until an administrator verifies them.
               </p>
             </div>
           </div>
           <Link
             to="/recruiter/company"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-sm font-medium"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#075E46] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0D8A62]"
           >
-            <Building2 className="w-4 h-4" />
-            Set Up Company Profile
+            <Building2 className="h-4 w-4" />
+            Create Company Profile
           </Link>
         </div>
       ) : (
         <>
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex items-center justify-between">
-            <span className="text-sm font-medium text-slate-700">Company Verification Status</span>
-            <span
-              className={`px-3 py-1 rounded-full text-xs font-medium ${
-                dashboard.companyVerificationStatus === 'Verified'
-                  ? 'bg-emerald-100 text-emerald-800'
-                  : dashboard.companyVerificationStatus === 'Pending'
-                  ? 'bg-amber-100 text-amber-800'
-                  : 'bg-red-100 text-red-800'
-              }`}
+          {/* Section B: Company Verification Status */}
+          <div
+            className={`rounded-2xl border p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${
+              dashboard.companyVerificationStatus === 'Verified'
+                ? 'border-[#0D8A62]/30 bg-[#E8F4EE]/60'
+                : dashboard.companyVerificationStatus === 'Pending'
+                  ? 'border-amber-200 bg-amber-50/70'
+                  : 'border-red-200 bg-red-50/70'
+            }`}
+          >
+            <div className="flex items-start sm:items-center gap-3">
+              {dashboard.companyVerificationStatus === 'Verified' ? (
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-[#075E46]" />
+              ) : dashboard.companyVerificationStatus === 'Pending' ? (
+                <AlertTriangle className="h-5 w-5 shrink-0 text-[#D97706]" />
+              ) : (
+                <ShieldAlert className="h-5 w-5 shrink-0 text-[#DC2626]" />
+              )}
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-semibold text-[#172B24]">
+                    Company Verification Status:
+                  </span>
+                  <SemanticStatusBadge status={dashboard.companyVerificationStatus ?? 'Pending'} />
+                </div>
+                <p className="text-xs text-[#64746C] mt-0.5">
+                  {dashboard.companyVerificationStatus === 'Verified'
+                    ? 'Your company is verified. Published jobs are visible to candidates.'
+                    : dashboard.companyVerificationStatus === 'Pending'
+                      ? 'You can prepare draft jobs now, but your postings will not appear publicly until an administrator verifies your company.'
+                      : 'Job publication and hiring actions are restricted. Review your Company Profile for details.'}
+                </p>
+              </div>
+            </div>
+            <Link
+              to="/recruiter/company"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#075E46] hover:underline shrink-0"
             >
-              {dashboard.companyVerificationStatus}
-            </span>
+              Company Profile <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            <StatCard label="Total Jobs" value={dashboard.totalJobs} icon={Briefcase} />
-            <StatCard label="Draft Jobs" value={dashboard.draftJobs} icon={FileEdit} />
-            <StatCard label="Published Jobs" value={dashboard.publishedJobs} icon={CheckCircle2} />
-            <StatCard label="Closed Jobs" value={dashboard.closedJobs} icon={XCircle} />
-            <StatCard label="Archived Jobs" value={dashboard.archivedJobs} icon={Archive} />
+          {/* Section C: Overview Statistics */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+            <StatCard
+              label="Active Jobs"
+              value={dashboard.publishedJobs}
+              sub={`${dashboard.draftJobs} draft · ${dashboard.totalJobs} total`}
+              icon={Briefcase}
+              to="/recruiter/jobs"
+              delay={0}
+            />
+            <StatCard
+              label="Total Applicants"
+              value={dashboard.totalApplicants}
+              icon={Users}
+              to="/recruiter/applicants"
+              delay={0.04}
+            />
+            <StatCard
+              label="New Applications"
+              value={dashboard.newApplications}
+              sub={`${dashboard.underReviewApplications} under review`}
+              icon={Clock}
+              to="/recruiter/applicants"
+              delay={0.08}
+            />
+            <StatCard
+              label="Shortlisted"
+              value={dashboard.shortlistedApplications}
+              icon={UserCheck}
+              to="/recruiter/pipeline"
+              delay={0.12}
+            />
+            <StatCard
+              label="Upcoming Int."
+              value={dashboard.upcomingInterviews ?? 0}
+              sub={`${dashboard.completedInterviews ?? 0} completed`}
+              icon={Calendar}
+              to="/recruiter/interviews"
+              delay={0.16}
+            />
+            <StatCard
+              label="Offers Extended"
+              value={dashboard.offersIssued ?? 0}
+              icon={Award}
+              to="/recruiter/pipeline"
+              delay={0.2}
+            />
+            <StatCard
+              label="Hired"
+              value={dashboard.hiredCandidates ?? 0}
+              icon={CheckCircle2}
+              to="/recruiter/analytics"
+              delay={0.24}
+            />
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-[#111827]">Applicant Overview</h2>
-              <Link to="/recruiter/applicants" className="text-xs font-medium text-[#4F46E5] hover:underline">
-                View All Applicants
-              </Link>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                <p className="text-lg font-semibold text-[#111827]">{dashboard.totalApplicants}</p>
-                <p className="text-xs text-slate-500">Total Applicants</p>
+          {/* Section D & E: Application Activity & Hiring Funnel */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            {/* Application Activity */}
+            <div className="lg:col-span-7 rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-sm space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-heading text-base font-bold text-[#172B24]">
+                    Application Activity
+                  </h2>
+                  <p className="text-xs text-[#64746C]">
+                    Incoming applications across your company postings
+                  </p>
+                </div>
+                <div className="inline-flex rounded-xl border border-[#DDE7E1] bg-[#F5F8F6] p-1 text-xs font-medium">
+                  {(
+                    [
+                      { id: '30', label: '30d' },
+                      { id: '90', label: '90d' },
+                      { id: 'all', label: 'All' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setDateRange(opt.id)}
+                      className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
+                        dateRange === opt.id
+                          ? 'bg-white text-[#075E46] shadow-xs font-semibold'
+                          : 'text-[#64746C] hover:text-[#172B24]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="p-3 rounded-xl bg-[#4F46E5]/5 border border-[#4F46E5]/20">
-                <p className="text-lg font-semibold text-[#4F46E5]">{dashboard.newApplications}</p>
-                <p className="text-xs text-slate-600">New (Applied)</p>
-              </div>
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
-                <p className="text-lg font-semibold text-amber-800">{dashboard.underReviewApplications}</p>
-                <p className="text-xs text-amber-700">Under Review</p>
-              </div>
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-                <p className="text-lg font-semibold text-emerald-800">{dashboard.shortlistedApplications}</p>
-                <p className="text-xs text-emerald-700">Shortlisted</p>
-              </div>
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200">
-                <p className="text-lg font-semibold text-[#DC2626]">{dashboard.rejectedApplications}</p>
-                <p className="text-xs text-red-700">Rejected</p>
-              </div>
-              <div className="p-3 rounded-xl bg-indigo-50 border border-indigo-200">
-                <p className="text-lg font-semibold text-[#4F46E5]">{dashboard.upcomingInterviews ?? 0}</p>
-                <p className="text-xs text-[#4F46E5]">Upcoming Int.</p>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                <p className="text-lg font-semibold text-[#111827]">{dashboard.completedInterviews ?? 0}</p>
-                <p className="text-xs text-slate-500">Completed Int.</p>
-              </div>
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-                <p className="text-lg font-semibold text-emerald-800">{dashboard.offersIssued ?? 0}</p>
-                <p className="text-xs text-emerald-700">Offers Issued</p>
-              </div>
-              <div className="p-3 rounded-xl bg-emerald-100 border border-emerald-300">
-                <p className="text-lg font-semibold text-emerald-900">{dashboard.hiredCandidates ?? 0}</p>
-                <p className="text-xs text-emerald-900">Hired</p>
-              </div>
+
+              {activityQuery.isLoading ? (
+                <div className="h-60 rounded-xl bg-[#F5F8F6] animate-pulse" />
+              ) : activityQuery.isError ? (
+                <ErrorState
+                  message={extractApiErrorMessage(activityQuery.error, 'Could not load application activity.')}
+                  onRetry={() => activityQuery.refetch()}
+                />
+              ) : !activityQuery.data || activityQuery.data.length === 0 ? (
+                <EmptyState
+                  icon={Briefcase}
+                  title="No application activity yet"
+                  description="Once candidates apply to your published jobs, daily and weekly trends will appear here."
+                />
+              ) : (
+                <div className="h-60">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={activityQuery.data} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                      <defs>
+                        <linearGradient id="emeraldActivity" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#075E46" stopOpacity={0.22} />
+                          <stop offset="95%" stopColor="#075E46" stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#DDE7E1" vertical={false} />
+                      <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#64746C' }} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64746C' }} />
+                      <Tooltip
+                        contentStyle={{
+                          borderRadius: 12,
+                          borderColor: '#DDE7E1',
+                          fontSize: 12,
+                        }}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="count"
+                        name="Applications"
+                        stroke="#075E46"
+                        strokeWidth={2}
+                        fill="url(#emeraldActivity)"
+                        isAnimationActive={false}
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
-              <div>
-                <h3 className="text-xs font-semibold uppercase text-slate-500 mb-2">Recent Applications</h3>
-                {!dashboard.recentApplications || dashboard.recentApplications.length === 0 ? (
-                  <p className="text-sm text-slate-500">No applications received yet.</p>
-                ) : (
-                  <ul className="divide-y divide-slate-200 text-sm">
-                    {dashboard.recentApplications.map((a) => (
-                      <li key={a.id} className="py-2 flex items-center justify-between">
-                        <div>
-                          <Link to={`/recruiter/applications/${a.id}`} className="font-medium text-[#111827] hover:text-[#4F46E5]">
-                            {a.candidateName}
+            {/* Hiring Funnel */}
+            <div className="lg:col-span-5 rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-sm space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="font-heading text-base font-bold text-[#172B24]">
+                    Hiring Funnel
+                  </h2>
+                  <p className="text-xs text-[#64746C]">
+                    Historical progression across recruitment stages
+                  </p>
+                </div>
+                <Link
+                  to="/recruiter/analytics"
+                  className="text-xs font-semibold text-[#075E46] hover:underline"
+                >
+                  Full Analytics
+                </Link>
+              </div>
+
+              {funnelQuery.isLoading ? (
+                <div className="h-60 rounded-xl bg-[#F5F8F6] animate-pulse" />
+              ) : funnelQuery.isError ? (
+                <ErrorState
+                  message={extractApiErrorMessage(funnelQuery.error, 'Could not load hiring funnel.')}
+                  onRetry={() => funnelQuery.refetch()}
+                />
+              ) : funnelData.every((d) => d.count === 0) ? (
+                <EmptyState
+                  icon={Kanban}
+                  title="No funnel activity yet"
+                  description="Stage progression counts appear as applicants move through your pipeline."
+                />
+              ) : (
+                <div className="h-60">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={funnelData}
+                      layout="vertical"
+                      margin={{ top: 4, right: 16, left: 10, bottom: 0 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" stroke="#DDE7E1" horizontal={false} />
+                      <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: '#64746C' }} />
+                      <YAxis
+                        type="category"
+                        dataKey="stage"
+                        width={76}
+                        tick={{ fontSize: 11, fill: '#172B24' }}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          borderRadius: 12,
+                          borderColor: '#DDE7E1',
+                          fontSize: 12,
+                        }}
+                      />
+                      <Bar
+                        dataKey="count"
+                        name="Candidates"
+                        fill="#0D8A62"
+                        radius={[0, 6, 6, 0]}
+                        isAnimationActive={false}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Section F, G, H: Active Jobs, Upcoming Interviews & Recent Applications */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            {/* Active & Recent Jobs */}
+            <div className="rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-sm space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-heading text-base font-bold text-[#172B24]">Recent Jobs</h2>
+                <Link to="/recruiter/jobs" className="text-xs font-semibold text-[#075E46] hover:underline">
+                  Manage All
+                </Link>
+              </div>
+
+              {jobsQuery.isLoading ? (
+                <CardListSkeleton count={3} />
+              ) : jobsQuery.isError ? (
+                <ErrorState
+                  message={extractApiErrorMessage(jobsQuery.error, 'Could not load jobs.')}
+                  onRetry={() => jobsQuery.refetch()}
+                />
+              ) : !jobsQuery.data?.items || jobsQuery.data.items.length === 0 ? (
+                <EmptyState
+                  icon={Briefcase}
+                  title="No jobs created"
+                  description="Create your first job posting to start receiving applications."
+                  action={
+                    <Link
+                      to="/recruiter/jobs/create"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#075E46] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0D8A62]"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> Create Job
+                    </Link>
+                  }
+                />
+              ) : (
+                <ul className="space-y-3">
+                  {jobsQuery.data.items.map((job) => (
+                    <li
+                      key={job.id}
+                      className="rounded-xl border border-[#DDE7E1] bg-[#F5F8F6]/50 p-3.5 transition-colors hover:border-[#0D8A62]/50"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <Link
+                            to={`/recruiter/jobs/${job.id}`}
+                            className="block truncate text-sm font-semibold text-[#172B24] hover:text-[#075E46]"
+                          >
+                            {job.title}
                           </Link>
-                          <p className="text-xs text-slate-500">{a.jobTitle}</p>
+                          <p className="text-xs text-[#64746C] truncate">
+                            {job.department || 'General'} · {applicantCountMap.get(job.id) ?? 0} applicant
+                            {(applicantCountMap.get(job.id) ?? 0) === 1 ? '' : 's'}
+                          </p>
                         </div>
-                        <span className="text-xs font-medium text-slate-600">{a.status}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                        <SemanticStatusBadge status={job.status} />
+                      </div>
+                      <div className="mt-2.5 flex items-center justify-between text-xs text-[#64746C]">
+                        <span>
+                          {job.applicationDeadline
+                            ? `Due ${new Date(job.applicationDeadline).toLocaleDateString()}`
+                            : 'No deadline'}
+                        </span>
+                        <div className="flex items-center gap-2.5">
+                          <Link
+                            to={`/recruiter/jobs/${job.id}/applicants`}
+                            className="font-semibold text-[#075E46] hover:underline"
+                          >
+                            Applicants
+                          </Link>
+                          <Link
+                            to={`/recruiter/jobs/${job.id}`}
+                            className="font-medium text-[#172B24] hover:text-[#075E46]"
+                          >
+                            Manage
+                          </Link>
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {/* Upcoming Interviews */}
+            <div className="rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-sm space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-heading text-base font-bold text-[#172B24]">
+                  Upcoming Interviews
+                </h2>
+                <Link
+                  to="/recruiter/interviews"
+                  className="text-xs font-semibold text-[#075E46] hover:underline"
+                >
+                  View Schedule
+                </Link>
               </div>
 
-              <div>
-                <h3 className="text-xs font-semibold uppercase text-slate-500 mb-2">Job-wise Applicants</h3>
-                {!dashboard.jobApplicantCounts || dashboard.jobApplicantCounts.length === 0 ? (
-                  <p className="text-sm text-slate-500">No jobs created yet.</p>
-                ) : (
-                  <ul className="divide-y divide-slate-200 text-sm">
-                    {dashboard.jobApplicantCounts.map((j) => (
-                      <li key={j.jobId} className="py-2 flex items-center justify-between">
-                        <Link to={`/recruiter/jobs/${j.jobId}/applicants`} className="font-medium text-[#111827] hover:text-[#4F46E5]">
-                          {j.jobTitle}
+              {interviewsQuery.isLoading ? (
+                <CardListSkeleton count={3} />
+              ) : interviewsQuery.isError ? (
+                <ErrorState
+                  message={extractApiErrorMessage(interviewsQuery.error, 'Could not load interviews.')}
+                  onRetry={() => interviewsQuery.refetch()}
+                />
+              ) : !interviewsQuery.data?.items || interviewsQuery.data.items.length === 0 ? (
+                <EmptyState
+                  icon={Calendar}
+                  title="No upcoming interviews"
+                  description="Shortlist candidates and schedule interviews from their application details."
+                  action={
+                    <Link
+                      to="/recruiter/applicants"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDE7E1] bg-white px-3.5 py-2 text-xs font-semibold text-[#172B24] hover:border-[#0D8A62] hover:text-[#075E46]"
+                    >
+                      View Candidates
+                    </Link>
+                  }
+                />
+              ) : (
+                <ul className="space-y-3">
+                  {interviewsQuery.data.items.map((interview) => (
+                    <li
+                      key={interview.id}
+                      className="rounded-xl border border-[#DDE7E1] bg-[#F5F8F6]/50 p-3.5 space-y-2"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <Link
+                            to={`/recruiter/applications/${interview.applicationId}`}
+                            className="block truncate text-sm font-semibold text-[#172B24] hover:text-[#075E46]"
+                          >
+                            {interview.candidateName}
+                          </Link>
+                          <p className="text-xs text-[#64746C] truncate">
+                            {interview.jobTitle} · Round {interview.roundNumber}: {interview.roundName}
+                          </p>
+                        </div>
+                        <SemanticStatusBadge status={interview.status} />
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#64746C]">
+                        <span className="inline-flex items-center gap-1">
+                          {interview.interviewType === 'Online' ? (
+                            <Video className="h-3.5 w-3.5 text-[#075E46]" />
+                          ) : (
+                            <MapPin className="h-3.5 w-3.5 text-[#075E46]" />
+                          )}
+                          {new Date(interview.scheduledStartAt).toLocaleString()}
+                        </span>
+                        <Link
+                          to={`/recruiter/applications/${interview.applicationId}`}
+                          className="font-semibold text-[#075E46] hover:underline"
+                        >
+                          Details
                         </Link>
-                        <span className="text-xs font-semibold text-slate-700">{j.applicantCount}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {/* Recent Applications */}
+            <div className="rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-sm space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-heading text-base font-bold text-[#172B24]">
+                  Recent Applications
+                </h2>
+                <Link
+                  to="/recruiter/applicants"
+                  className="text-xs font-semibold text-[#075E46] hover:underline"
+                >
+                  All Applicants
+                </Link>
               </div>
+
+              {!dashboard.recentApplications || dashboard.recentApplications.length === 0 ? (
+                <EmptyState
+                  icon={Users}
+                  title="No applications yet"
+                  description="Recent candidate submissions will appear here as soon as applicants apply."
+                />
+              ) : (
+                <ul className="space-y-3">
+                  {dashboard.recentApplications.map((app) => (
+                    <li
+                      key={app.id}
+                      className="rounded-xl border border-[#DDE7E1] bg-[#F5F8F6]/50 p-3.5 flex items-center justify-between gap-3 transition-colors hover:border-[#0D8A62]/50"
+                    >
+                      <div className="min-w-0">
+                        <Link
+                          to={`/recruiter/applications/${app.id}`}
+                          className="block truncate text-sm font-semibold text-[#172B24] hover:text-[#075E46]"
+                        >
+                          {app.candidateName}
+                        </Link>
+                        <p className="truncate text-xs text-[#64746C]">{app.jobTitle}</p>
+                        <p className="text-[11px] text-[#64746C] mt-0.5">
+                          Applied {new Date(app.appliedAt).toLocaleDateString()}
+                        </p>
+                      </div>
+                      <SemanticStatusBadge status={app.status} />
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </div>
         </>
       )}
-    </div>
-  );
-}
-
-function StatCard({
-  label,
-  value,
-  icon: Icon,
-}: {
-  label: string;
-  value: number;
-  icon: React.ComponentType<{ className?: string }>;
-}) {
-  return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-2">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-slate-500">{label}</span>
-        <div className="h-8 w-8 rounded-lg bg-[#4F46E5]/10 text-[#4F46E5] flex items-center justify-center">
-          <Icon className="w-4 h-4" />
-        </div>
-      </div>
-      <p className="text-2xl font-semibold text-[#111827]">{value}</p>
     </div>
   );
 }

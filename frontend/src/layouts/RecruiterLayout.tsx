@@ -1,143 +1,419 @@
+import { useQuery } from '@tanstack/react-query';
 import {
   BarChart3,
   Briefcase,
   Building2,
   Calendar,
+  ChevronDown,
   Kanban,
   LayoutDashboard,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
   Settings,
   Sparkles,
   Users,
   X,
 } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { NotificationBell } from '../components/NotificationBell';
+import { TalentMatchLogo } from '../components/TalentMatchLogo';
 import { useAuth } from '../features/auth/AuthContext';
+import { recruiterService } from '../services/recruiterService';
 
-const navItems = [
-  { label: 'Dashboard', to: '/recruiter/dashboard', icon: LayoutDashboard, available: true },
-  { label: 'Job Management', to: '/recruiter/jobs', icon: Briefcase, available: true },
-  { label: 'Candidates', to: '/recruiter/applicants', icon: Users, available: true },
-  { label: 'AI Matching', to: '/recruiter/jobs', icon: Sparkles, available: true },
-  { label: 'Hiring Pipeline', to: '/recruiter/pipeline', icon: Kanban, available: true },
-  { label: 'Interviews', to: '/recruiter/interviews', icon: Calendar, available: true },
-  { label: 'Analytics', to: '/recruiter/analytics', icon: BarChart3, available: true },
-  { label: 'Company Profile', to: '/recruiter/company', icon: Building2, available: true },
-  { label: 'Settings', to: '/recruiter/settings', icon: Settings, available: true },
+interface NavGroup {
+  title: string;
+  items: { label: string; to: string; icon: typeof LayoutDashboard }[];
+}
+
+const navGroups: NavGroup[] = [
+  {
+    title: 'Workspace',
+    items: [
+      { label: 'Dashboard', to: '/recruiter/dashboard', icon: LayoutDashboard },
+      { label: 'Job Management', to: '/recruiter/jobs', icon: Briefcase },
+      { label: 'Candidates', to: '/recruiter/applicants', icon: Users },
+      { label: 'AI Matching', to: '/recruiter/ai-matching', icon: Sparkles },
+      { label: 'Hiring Pipeline', to: '/recruiter/pipeline', icon: Kanban },
+      { label: 'Interviews', to: '/recruiter/interviews', icon: Calendar },
+    ],
+  },
+  {
+    title: 'Insights',
+    items: [{ label: 'Analytics', to: '/recruiter/analytics', icon: BarChart3 }],
+  },
+  {
+    title: 'Organization',
+    items: [
+      { label: 'Company Profile', to: '/recruiter/company', icon: Building2 },
+      { label: 'Settings', to: '/recruiter/settings', icon: Settings },
+    ],
+  },
 ];
+
+function getPageTitle(pathname: string): string {
+  if (pathname.startsWith('/recruiter/dashboard')) return 'Dashboard';
+  if (pathname === '/recruiter/jobs/create') return 'Create Job';
+  if (pathname.includes('/jobs/') && pathname.endsWith('/edit')) return 'Edit Job';
+  if (pathname.includes('/jobs/') && pathname.endsWith('/applicants')) return 'Job Applicants';
+  if (pathname.includes('/jobs/') && pathname.endsWith('/matching')) return 'AI Matching';
+  if (pathname.startsWith('/recruiter/jobs/')) return 'Job Details';
+  if (pathname.startsWith('/recruiter/jobs')) return 'Job Management';
+  if (pathname.startsWith('/recruiter/applicants')) return 'Candidates';
+  if (pathname.startsWith('/recruiter/applications/')) return 'Application Review';
+  if (pathname.startsWith('/recruiter/ai-matching')) return 'AI Matching';
+  if (pathname.startsWith('/recruiter/pipeline')) return 'Hiring Pipeline';
+  if (pathname.startsWith('/recruiter/interviews')) return 'Interviews';
+  if (pathname.startsWith('/recruiter/analytics')) return 'Analytics';
+  if (pathname.startsWith('/recruiter/company')) return 'Company Profile';
+  if (pathname.startsWith('/recruiter/settings')) return 'Account Settings';
+  return 'Recruiter Portal';
+}
 
 export function RecruiterLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const prefersReducedMotion = useReducedMotion();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+
+  const { data: company } = useQuery({
+    queryKey: ['recruiter-company'],
+    queryFn: recruiterService.getMyCompany,
+    retry: false,
+  });
 
   const handleLogout = async () => {
+    setAccountMenuOpen(false);
     await logout();
     navigate('/login', { replace: true });
   };
 
-  const sidebarContent = (
-    <div className="flex flex-col h-full bg-white border-r border-slate-200 w-64">
-      <div className="h-16 px-5 flex items-center justify-between border-b border-slate-200">
-        <div className="flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-lg bg-[#4F46E5] text-white flex items-center justify-center">
-            <Sparkles className="w-4 h-4" />
-          </div>
-          <span className="font-semibold text-[#111827]">TalentMatch</span>
-        </div>
-        <button
-          type="button"
-          onClick={() => setMobileOpen(false)}
-          className="lg:hidden p-1 text-slate-500 hover:text-slate-800"
-          aria-label="Close sidebar"
-        >
-          <X className="w-5 h-5" />
-        </button>
-      </div>
+  const initials = (user?.fullName || 'R')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((n) => n[0].toUpperCase())
+    .join('');
 
-      <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              onClick={() => setMobileOpen(false)}
-              className={({ isActive }) =>
-                `flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                  isActive
-                    ? 'bg-[#4F46E5] text-white'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-[#111827]'
-                }`
-              }
+  const pageTitle = getPageTitle(location.pathname);
+
+  const renderSidebarContent = (isMobile = false) => {
+    const isCompact = collapsed && !isMobile;
+
+    return (
+      <div
+        className={`flex h-full flex-col border-r border-[#DDE7E1] bg-white transition-all duration-200 ${
+          isCompact ? 'w-[76px]' : 'w-[260px]'
+        }`}
+      >
+        {/* Top Brand + Collapse */}
+        <div className="flex h-16 items-center justify-between border-b border-[#DDE7E1] px-4">
+          <Link
+            to="/recruiter/dashboard"
+            className="flex items-center gap-2.5 overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[#075E46] rounded-lg"
+            onClick={() => setMobileOpen(false)}
+          >
+            <TalentMatchLogo iconOnly={isCompact} />
+          </Link>
+
+          {!isMobile ? (
+            <button
+              type="button"
+              onClick={() => setCollapsed((v) => !v)}
+              title={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-label={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
+              className="hidden lg:flex h-8 w-8 items-center justify-center rounded-lg text-[#64746C] transition-colors hover:bg-[#E8F4EE] hover:text-[#075E46] cursor-pointer"
             >
-              <span className="flex items-center gap-3">
-                <Icon className="w-4 h-4 shrink-0" />
-                {item.label}
+              {isCompact ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              className="lg:hidden p-1.5 rounded-lg text-[#64746C] hover:bg-[#F5F8F6] hover:text-[#172B24] cursor-pointer"
+              aria-label="Close navigation menu"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          )}
+        </div>
+
+        {/* Workspace Badge */}
+        {!isCompact && (
+          <div className="px-4 pt-4 pb-1">
+            <div className="rounded-xl bg-[#F5F8F6] border border-[#DDE7E1] px-3 py-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#075E46]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#0D8A62]" />
+                Recruiter Workspace
               </span>
-              {!item.available && (
-                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
-                  Soon
-                </span>
+              {company?.name && (
+                <p className="mt-0.5 truncate text-xs font-medium text-[#172B24]">{company.name}</p>
               )}
-            </NavLink>
-          );
-        })}
-      </nav>
+            </div>
+          </div>
+        )}
 
-      <div className="p-3 border-t border-slate-200">
-        <div className="px-3 py-2 mb-2">
-          <p className="text-sm font-medium text-[#111827] truncate">{user?.fullName}</p>
-          <p className="text-xs text-slate-500 truncate">{user?.email}</p>
-        </div>
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-red-50 hover:text-[#DC2626] transition-colors cursor-pointer"
-        >
-          <LogOut className="w-4 h-4" />
-          Sign out
-        </button>
-      </div>
-    </div>
-  );
+        {/* Grouped Navigation */}
+        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Recruiter navigation">
+          {navGroups.map((group) => (
+            <div key={group.title} className="space-y-1">
+              {!isCompact && (
+                <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#64746C]">
+                  {group.title}
+                </p>
+              )}
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const isMatchingSubroute =
+                  item.to === '/recruiter/ai-matching' && location.pathname.endsWith('/matching');
+                const isJobsSubroute =
+                  item.to === '/recruiter/jobs' &&
+                  location.pathname.startsWith('/recruiter/jobs') &&
+                  !location.pathname.endsWith('/matching');
+                const isCandidatesSubroute =
+                  item.to === '/recruiter/applicants' &&
+                  (location.pathname.startsWith('/recruiter/applicants') ||
+                    location.pathname.startsWith('/recruiter/applications/'));
 
-  return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#111827] flex">
-      <aside className="hidden lg:block shrink-0">{sidebarContent}</aside>
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    title={isCompact ? item.label : undefined}
+                    onClick={() => setMobileOpen(false)}
+                    className={({ isActive }) => {
+                      const active =
+                        isActive || isMatchingSubroute || isJobsSubroute || isCandidatesSubroute;
+                      return `group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                        isCompact ? 'justify-center' : ''
+                      } ${
+                        active
+                          ? 'bg-[#E8F4EE] text-[#075E46] font-semibold'
+                          : 'text-[#64746C] hover:bg-[#F5F8F6] hover:text-[#172B24]'
+                      }`;
+                    }}
+                  >
+                    {({ isActive }) => {
+                      const active =
+                        isActive || isMatchingSubroute || isJobsSubroute || isCandidatesSubroute;
+                      return (
+                        <>
+                          {active && !isCompact && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#075E46]"
+                            />
+                          )}
+                          <Icon
+                            className={`h-4 w-4 shrink-0 transition-colors ${
+                              active ? 'text-[#075E46]' : 'text-[#64746C] group-hover:text-[#172B24]'
+                            }`}
+                          />
+                          {!isCompact && <span className="truncate">{item.label}</span>}
+                        </>
+                      );
+                    }}
+                  </NavLink>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
 
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-slate-900/40" onClick={() => setMobileOpen(false)} />
-          <div className="relative z-10">{sidebarContent}</div>
-        </div>
-      )}
+        {/* Bottom Profile + Sign Out */}
+        <div className="border-t border-[#DDE7E1] p-3">
+          {!isCompact ? (
+            <div className="mb-2 flex items-center gap-3 rounded-xl bg-[#F5F8F6] p-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#075E46] text-xs font-bold text-white font-heading">
+                {initials}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-[#172B24]">{user?.fullName}</p>
+                <p className="truncate text-xs text-[#64746C]">
+                  {company?.name || user?.email}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="mb-2 flex justify-center">
+              <div
+                title={user?.fullName || 'Recruiter'}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#075E46] text-xs font-bold text-white font-heading"
+              >
+                {initials}
+              </div>
+            </div>
+          )}
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between">
           <button
             type="button"
-            onClick={() => setMobileOpen(true)}
-            className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
-            aria-label="Open menu"
+            onClick={handleLogout}
+            title={isCompact ? 'Sign out' : undefined}
+            className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-[#64746C] transition-colors hover:bg-red-50 hover:text-[#DC2626] cursor-pointer ${
+              isCompact ? 'justify-center' : ''
+            }`}
           >
-            <Menu className="w-5 h-5" />
+            <LogOut className="h-4 w-4 shrink-0" />
+            {!isCompact && <span>Sign out</span>}
           </button>
-          <div className="hidden lg:block text-sm font-medium text-slate-500">
-            Recruiter Portal
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="flex min-h-screen bg-[#F5F8F6] text-[#172B24]">
+      {/* Desktop Sticky Sidebar */}
+      <aside className="hidden lg:block shrink-0 sticky top-0 h-screen">
+        {renderSidebarContent(false)}
+      </aside>
+
+      {/* Mobile Drawer */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <div className="fixed inset-0 z-50 flex lg:hidden">
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              className="fixed inset-0 bg-[#102C24]/40 backdrop-blur-[1px]"
+              onClick={() => setMobileOpen(false)}
+            />
+            <motion.div
+              initial={prefersReducedMotion ? false : { x: -270 }}
+              animate={{ x: 0 }}
+              exit={{ x: -270 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+              className="relative z-10 h-full"
+            >
+              {renderSidebarContent(true)}
+            </motion.div>
           </div>
-          <div className="flex items-center gap-3">
+        )}
+      </AnimatePresence>
+
+      {/* Main Column */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Sticky Topbar */}
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#DDE7E1] bg-white/95 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              className="lg:hidden rounded-lg p-2 text-[#64746C] hover:bg-[#F5F8F6] hover:text-[#172B24] cursor-pointer"
+              aria-label="Open navigation menu"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+
+            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm min-w-0">
+              <Link
+                to="/recruiter/dashboard"
+                className="hidden sm:inline font-medium text-[#64746C] hover:text-[#075E46] transition-colors"
+              >
+                Recruiter
+              </Link>
+              <span className="hidden sm:inline text-[#DDE7E1]">/</span>
+              <span className="truncate font-heading font-semibold text-[#172B24]">
+                {pageTitle}
+              </span>
+            </nav>
+          </div>
+
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            {company && (
+              <Link
+                to="/recruiter/jobs/create"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-[#075E46] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0D8A62]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Create Job
+              </Link>
+            )}
+
             <NotificationBell />
-            <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-[#4F46E5]/10 text-[#4F46E5]">
-              Recruiter
-            </span>
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setAccountMenuOpen((o) => !o)}
+                aria-expanded={accountMenuOpen}
+                aria-haspopup="menu"
+                className="flex items-center gap-2 rounded-xl border border-[#DDE7E1] bg-white py-1.5 pl-1.5 pr-2.5 text-sm transition-colors hover:border-[#0D8A62] cursor-pointer"
+              >
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E8F4EE] text-xs font-bold text-[#075E46] font-heading">
+                  {initials}
+                </span>
+                <span className="hidden md:inline max-w-[130px] truncate font-medium text-[#172B24]">
+                  {user?.fullName}
+                </span>
+                <ChevronDown className="h-3.5 w-3.5 text-[#64746C]" />
+              </button>
+
+              <AnimatePresence>
+                {accountMenuOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-40"
+                      onClick={() => setAccountMenuOpen(false)}
+                    />
+                    <motion.div
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 6, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 4, scale: 0.98 }}
+                      transition={{ duration: 0.15 }}
+                      role="menu"
+                      className="absolute right-0 z-50 mt-2 w-56 rounded-2xl border border-[#DDE7E1] bg-white p-1.5 shadow-lg"
+                    >
+                      <div className="border-b border-[#DDE7E1] px-3 py-2 mb-1">
+                        <p className="truncate text-xs font-semibold text-[#172B24]">{user?.fullName}</p>
+                        <p className="truncate text-[11px] text-[#64746C]">{user?.email}</p>
+                      </div>
+                      <Link
+                        to="/recruiter/company"
+                        role="menuitem"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#172B24] hover:bg-[#E8F4EE] hover:text-[#075E46]"
+                      >
+                        <Building2 className="h-3.5 w-3.5" />
+                        Company Profile
+                      </Link>
+                      <Link
+                        to="/recruiter/settings"
+                        role="menuitem"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#172B24] hover:bg-[#E8F4EE] hover:text-[#075E46]"
+                      >
+                        <Settings className="h-3.5 w-3.5" />
+                        Account Settings
+                      </Link>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={handleLogout}
+                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#DC2626] hover:bg-red-50 cursor-pointer mt-0.5"
+                      >
+                        <LogOut className="h-3.5 w-3.5" />
+                        Sign Out
+                      </button>
+                    </motion.div>
+                  </>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        {/* Main Content */}
+        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
           <Outlet />
         </main>
       </div>

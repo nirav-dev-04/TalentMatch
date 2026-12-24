@@ -50,8 +50,13 @@
   - Redesigned `CandidateLayout.tsx` (collapsible sidebar, grouped Career/Recruitment/Account nav, sticky topbar with breadcrumbs, `NotificationBell.tsx`, account menu) and all Candidate Portal & shared job/settings pages: `CandidateDashboardPage`, `JobSearchPage`, `JobDetailsPage`, `CandidateMatchesPage`, `SavedJobsPage`, `CandidateApplicationsPage`, `CandidateApplicationDetailsPage`, `CandidateInterviewsPage`, `CandidateOffersPage`, `CandidateProfilePage`, `CandidateResumesPage`, and `AccountSettingsPage`.
   - Preserved 100% of existing API integrations, Zod validation, `StatusBadge` export, and Apply/Withdraw/Reapply workflows; verified `npm --prefix frontend run build` succeeds with 0 errors.
 
+- **Phase 9.4: Complete Recruiter Portal UI/UX Redesign**
+  - Redesigned `RecruiterLayout.tsx` with collapsible desktop sidebar (`260px` / `76px`), grouped Workspace/Insights/Organization navigation, sticky topbar with breadcrumbs, quick `Create Job` action, `NotificationBell`, and account dropdown; added `/recruiter/ai-matching` route in `App.tsx`.
+  - Redesigned all 11 Recruiter Portal pages using the Emerald Enterprise design system (`Manrope` + `Inter`, `motion/react` with `useReducedMotion()`, `EmeraldPrimitives`, and `useToast()`): `RecruiterDashboardPage`, `RecruiterCompanyPage`, `RecruiterJobsPage`, `RecruiterJobDetailsPage`, `RecruiterJobWizardPage` (5-step wizard + AI Job Description Generator review flow), `RecruiterJobMatchingPage` (job selector, deterministic 60/15/15/10 weight breakdown, `ProgressRing`), `RecruiterApplicantsPage`, `RecruiterApplicationDetailsPage` (tabbed evaluation, embedded PDF preview modal with fullscreen toggle, match recalculation, interview scheduling, offer issuance, hire confirmation), `RecruiterPipelinePage` (drag-and-drop + keyboard-accessible Kanban board), `RecruiterInterviewsPage` (feedback modal & status actions), and `RecruiterAnalyticsPage` (Recharts visualizations).
+  - Verified `npm --prefix frontend run build` passes with 0 TypeScript or Vite errors.
+
 ## Pending Tasks
-- **Phase 9.4+: Recruiter & Admin Portal UI/UX Redesign**
+- **Phase 9.5: Admin Portal UI/UX Redesign**
 - **Phase 10: Testing and Deployment Preparation**
 
 ## Known Issues & Notes

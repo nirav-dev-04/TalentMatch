@@ -103,7 +103,7 @@ export function App() {
                   <Route path="pipeline" element={<RecruiterPipelinePage />} />
                   <Route path="interviews" element={<RecruiterInterviewsPage />} />
                   <Route path="candidates" element={<Navigate to="/recruiter/applicants" replace />} />
-                  <Route path="ai-matching" element={<Navigate to="/recruiter/jobs" replace />} />
+                  <Route path="ai-matching" element={<RecruiterJobMatchingPage />} />
                   <Route path="analytics" element={<RecruiterAnalyticsPage />} />
                   <Route path="settings" element={<AccountSettingsPage />} />
                 </Route>

@@ -1,11 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, Eye, Loader2 } from 'lucide-react';
+import { Eye, Kanban, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { extractApiErrorMessage } from '../../services/api';
 import { applicationService } from '../../services/applicationService';
 import { recruiterService } from '../../services/recruiterService';
 import type { ApplicationStatus } from '../../types/applications';
+import { useToast } from '../../components/ui/ToastContext';
+import {
+  CardListSkeleton,
+  EmptyState,
+  ErrorState,
+  PageHeader,
+} from '../../components/ui/EmeraldPrimitives';
 
 const STAGE_LABELS: Record<ApplicationStatus, string> = {
   Applied: 'Applied',
@@ -21,15 +28,23 @@ const STAGE_LABELS: Record<ApplicationStatus, string> = {
 
 export function RecruiterPipelinePage() {
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const [selectedJobId, setSelectedJobId] = useState('');
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [draggingApp, setDraggingApp] = useState<{
+    id: string;
+    status: ApplicationStatus;
+    concurrencyStamp: string;
+    candidateName: string;
+  } | null>(null);
+  const [dragOverStage, setDragOverStage] = useState<ApplicationStatus | null>(null);
 
   const { data: jobsData } = useQuery({
     queryKey: ['recruiter-jobs-dropdown'],
     queryFn: () => recruiterService.getRecruiterJobs({ pageSize: 50 }),
   });
 
-  const { data: pipeline, isLoading } = useQuery({
+  const { data: pipeline, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['recruiter-pipeline', selectedJobId],
     queryFn: () => applicationService.getPipeline(selectedJobId || undefined),
   });
@@ -48,13 +63,15 @@ export function RecruiterPipelinePage() {
         newStatus,
         expectedConcurrencyStamp: stamp,
       }),
-    onSuccess: () => {
-      setErrorMsg(null);
+    onSuccess: (_, vars) => {
+      showToast(`Candidate moved to ${STAGE_LABELS[vars.newStatus]}.`, 'success');
       void queryClient.invalidateQueries({ queryKey: ['recruiter-pipeline'] });
       void queryClient.invalidateQueries({ queryKey: ['recruiter-applicants'] });
       void queryClient.invalidateQueries({ queryKey: ['recruiter-dashboard'] });
     },
-    onError: (err) => setErrorMsg(extractApiErrorMessage(err, 'Invalid status transition.')),
+    onError: (err) => {
+      showToast(extractApiErrorMessage(err, 'Invalid status transition.'), 'error');
+    },
   });
 
   const allowedTransitionsFor = (status: ApplicationStatus): ApplicationStatus[] => {
@@ -64,117 +81,228 @@ export function RecruiterPipelinePage() {
     return [];
   };
 
+  const handleDropOnStage = (targetStage: ApplicationStatus) => {
+    setDragOverStage(null);
+    if (!draggingApp) return;
+
+    const current = draggingApp;
+    setDraggingApp(null);
+
+    if (current.status === targetStage) return;
+
+    const allowed = allowedTransitionsFor(current.status);
+    if (!allowed.includes(targetStage)) {
+      showToast(
+        `Cannot move directly from ${STAGE_LABELS[current.status]} to ${STAGE_LABELS[targetStage]}. Interview and offer transitions are managed from Application Details.`,
+        'error'
+      );
+      return;
+    }
+
+    if (transitionMutation.isPending) return;
+    transitionMutation.mutate({
+      appId: current.id,
+      newStatus: targetStage,
+      stamp: current.concurrencyStamp,
+    });
+  };
+
+  const totalCount =
+    pipeline?.stages.reduce((acc, s) => acc + s.count, 0) ?? 0;
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-[#111827]">Hiring Pipeline</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Review applicants across recruitment stages with validated transitions.
-          </p>
-        </div>
-
-        <select
-          value={selectedJobId}
-          onChange={(e) => setSelectedJobId(e.target.value)}
-          className="px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white min-w-56"
-        >
-          <option value="">All Company Jobs</option>
-          {jobsData?.items.map((j) => (
-            <option key={j.id} value={j.id}>
-              {j.title}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {errorMsg && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-[#DC2626] flex items-start gap-2.5">
-          <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
-
-      {isLoading || !pipeline ? (
-        <div className="flex justify-center py-20">
-          <Loader2 className="w-7 h-7 animate-spin text-[#4F46E5]" />
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
-          {pipeline.stages.map((stage) => (
-            <div
-              key={stage.status}
-              className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3"
-            >
-              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                <h2 className="text-sm font-semibold text-[#111827]">
-                  {STAGE_LABELS[stage.status]}
-                </h2>
-                <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
-                  {stage.count}
-                </span>
-              </div>
-
-              {stage.applications.length === 0 ? (
-                <p className="text-xs text-slate-400 py-4 text-center">No candidates</p>
-              ) : (
-                <div className="space-y-2.5">
-                  {stage.applications.map((app) => {
-                    const targets = allowedTransitionsFor(app.status);
-                    return (
-                      <div
-                        key={app.id}
-                        className="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2"
-                      >
-                        <div>
-                          <p className="text-sm font-medium text-[#111827] truncate">
-                            {app.candidateName}
-                          </p>
-                          <p className="text-xs text-slate-500 truncate">{app.jobTitle}</p>
-                        </div>
-
-                        <div className="flex items-center justify-between gap-2 pt-1">
-                          <Link
-                            to={`/recruiter/applications/${app.id}`}
-                            className="inline-flex items-center gap-1 text-xs font-medium text-[#4F46E5] hover:underline"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            View
-                          </Link>
-
-                          {targets.length > 0 && (
-                            <select
-                              defaultValue=""
-                              aria-label={`Move ${app.candidateName}`}
-                              onChange={(e) => {
-                                if (!e.target.value) return;
-                                transitionMutation.mutate({
-                                  appId: app.id,
-                                  newStatus: e.target.value as ApplicationStatus,
-                                  stamp: app.concurrencyStamp,
-                                });
-                                e.target.value = '';
-                              }}
-                              className="px-2 py-1 text-xs rounded-lg border border-slate-300 bg-white"
-                            >
-                              <option value="" disabled>
-                                Move to...
-                              </option>
-                              {targets.map((t) => (
-                                <option key={t} value={t}>
-                                  {STAGE_LABELS[t]}
-                                </option>
-                              ))}
-                            </select>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+      <PageHeader
+        title="Hiring Pipeline"
+        description={
+          pipeline
+            ? `${totalCount} candidate${totalCount === 1 ? '' : 's'} across recruitment stages. Drag cards or use the stage selector.`
+            : 'Review and advance applicants across recruitment stages.'
+        }
+        actions={
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#64746C]" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Filter candidates..."
+                className="rounded-xl border border-[#DDE7E1] bg-white py-2 pl-8 pr-3 text-xs text-[#172B24] focus:border-[#075E46] focus:outline-none"
+              />
             </div>
-          ))}
+            <select
+              value={selectedJobId}
+              onChange={(e) => setSelectedJobId(e.target.value)}
+              aria-label="Filter pipeline by job"
+              className="rounded-xl border border-[#DDE7E1] bg-white px-3.5 py-2 text-xs font-medium text-[#172B24] min-w-[200px] focus:border-[#075E46] focus:outline-none"
+            >
+              <option value="">All Company Jobs</option>
+              {jobsData?.items.map((j) => (
+                <option key={j.id} value={j.id}>
+                  {j.title}
+                </option>
+              ))}
+            </select>
+          </div>
+        }
+      />
+
+      {isLoading ? (
+        <CardListSkeleton count={4} />
+      ) : isError || !pipeline ? (
+        <ErrorState
+          message={extractApiErrorMessage(error, 'Failed to load hiring pipeline.')}
+          onRetry={() => refetch()}
+        />
+      ) : totalCount === 0 ? (
+        <EmptyState
+          icon={Kanban}
+          title="No candidates in pipeline"
+          description="Applications will appear in their respective stages once candidates apply."
+          action={
+            <Link
+              to="/recruiter/jobs"
+              className="rounded-xl bg-[#075E46] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0D8A62]"
+            >
+              View Jobs
+            </Link>
+          }
+        />
+      ) : (
+        <div className="flex gap-4 overflow-x-auto pb-4 items-start">
+          {pipeline.stages.map((stage) => {
+            const filteredApps = stage.applications.filter((app) => {
+              if (!search.trim()) return true;
+              const q = search.toLowerCase();
+              return (
+                app.candidateName.toLowerCase().includes(q) ||
+                app.jobTitle.toLowerCase().includes(q)
+              );
+            });
+
+            const isDropTarget = dragOverStage === stage.status;
+
+            return (
+              <div
+                key={stage.status}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (dragOverStage !== stage.status) setDragOverStage(stage.status);
+                }}
+                onDragLeave={() => {
+                  if (dragOverStage === stage.status) setDragOverStage(null);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  handleDropOnStage(stage.status);
+                }}
+                className={`w-72 shrink-0 rounded-2xl border p-3.5 space-y-3 transition-colors ${
+                  isDropTarget
+                    ? 'border-[#075E46] bg-[#E8F4EE]/70'
+                    : 'border-[#DDE7E1] bg-white shadow-xs'
+                }`}
+              >
+                <div className="flex items-center justify-between border-b border-[#DDE7E1] pb-2.5">
+                  <h2 className="font-heading text-xs font-bold uppercase tracking-wider text-[#172B24]">
+                    {STAGE_LABELS[stage.status]}
+                  </h2>
+                  <span className="rounded-full bg-[#E8F4EE] px-2.5 py-0.5 text-xs font-bold text-[#075E46]">
+                    {filteredApps.length}
+                  </span>
+                </div>
+
+                {filteredApps.length === 0 ? (
+                  <p className="py-8 text-center text-xs text-[#64746C]">
+                    No candidates in this stage
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {filteredApps.map((app) => {
+                      const targets = allowedTransitionsFor(app.status);
+                      const initials = app.candidateName
+                        .split(' ')
+                        .filter(Boolean)
+                        .slice(0, 2)
+                        .map((p) => p[0].toUpperCase())
+                        .join('');
+
+                      return (
+                        <div
+                          key={app.id}
+                          draggable={targets.length > 0}
+                          onDragStart={() =>
+                            setDraggingApp({
+                              id: app.id,
+                              status: app.status,
+                              concurrencyStamp: app.concurrencyStamp,
+                              candidateName: app.candidateName,
+                            })
+                          }
+                          onDragEnd={() => {
+                            setDraggingApp(null);
+                            setDragOverStage(null);
+                          }}
+                          className={`rounded-xl border border-[#DDE7E1] bg-[#F5F8F6] p-3.5 space-y-2.5 transition-all hover:border-[#0D8A62] hover:bg-white ${
+                            targets.length > 0 ? 'cursor-grab active:cursor-grabbing' : ''
+                          }`}
+                        >
+                          <div className="flex items-start gap-2.5">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E8F4EE] text-[11px] font-bold text-[#075E46] font-heading">
+                              {initials}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-semibold text-[#172B24]">
+                                {app.candidateName}
+                              </p>
+                              <p className="truncate text-xs text-[#64746C]">{app.jobTitle}</p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#DDE7E1]/70">
+                            <Link
+                              to={`/recruiter/applications/${app.id}`}
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-[#075E46] hover:underline"
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                              Review
+                            </Link>
+
+                            {targets.length > 0 && (
+                              <select
+                                defaultValue=""
+                                disabled={transitionMutation.isPending}
+                                aria-label={`Move ${app.candidateName}`}
+                                onChange={(e) => {
+                                  if (!e.target.value) return;
+                                  transitionMutation.mutate({
+                                    appId: app.id,
+                                    newStatus: e.target.value as ApplicationStatus,
+                                    stamp: app.concurrencyStamp,
+                                  });
+                                  e.target.value = '';
+                                }}
+                                className="rounded-lg border border-[#DDE7E1] bg-white px-2 py-1 text-[11px] font-medium text-[#172B24] focus:border-[#075E46] focus:outline-none"
+                              >
+                                <option value="" disabled>
+                                  Move to...
+                                </option>
+                                {targets.map((t) => (
+                                  <option key={t} value={t}>
+                                    {STAGE_LABELS[t]}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

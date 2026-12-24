@@ -1,11 +1,27 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, Building2, CheckCircle2, Loader2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import {
+  AlertTriangle,
+  Building2,
+  CheckCircle2,
+  ExternalLink,
+  Globe,
+  Loader2,
+  Mail,
+  MapPin,
+  ShieldAlert,
+} from 'lucide-react';
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { extractApiErrorMessage } from '../../services/api';
 import { recruiterService } from '../../services/recruiterService';
+import { useToast } from '../../components/ui/ToastContext';
+import {
+  PageHeader,
+  SemanticStatusBadge,
+  StatGridSkeleton,
+} from '../../components/ui/EmeraldPrimitives';
 
 const companySchema = z.object({
   name: z.string().trim().min(2, 'Company name is required.').max(160),
@@ -24,7 +40,7 @@ type CompanyFormValues = z.infer<typeof companySchema>;
 
 export function RecruiterCompanyPage() {
   const queryClient = useQueryClient();
-  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const { showToast } = useToast();
 
   const { data: company, isLoading, isError } = useQuery({
     queryKey: ['recruiter-company'],
@@ -70,123 +86,243 @@ export function RecruiterCompanyPage() {
         ? recruiterService.updateMyCompany(values)
         : recruiterService.createCompany(values),
     onSuccess: () => {
-      setFeedback({
-        type: 'success',
-        message: company ? 'Company profile updated.' : 'Company created with Pending verification status.',
-      });
+      showToast(
+        company
+          ? 'Company profile updated successfully.'
+          : 'Company created with Pending verification status.',
+        'success'
+      );
       void queryClient.invalidateQueries({ queryKey: ['recruiter-company'] });
       void queryClient.invalidateQueries({ queryKey: ['recruiter-dashboard'] });
     },
     onError: (err) => {
-      setFeedback({ type: 'error', message: extractApiErrorMessage(err, 'Failed to save company.') });
+      showToast(extractApiErrorMessage(err, 'Failed to save company profile.'), 'error');
     },
   });
 
   if (isLoading) {
     return (
-      <div className="flex justify-center py-20">
-        <Loader2 className="w-7 h-7 animate-spin text-[#4F46E5]" />
+      <div className="max-w-4xl space-y-6">
+        <PageHeader title="Company Profile" description="Manage your organization details." />
+        <StatGridSkeleton />
       </div>
     );
   }
 
   const isOnboarding = !company && isError;
+  const initials = (company?.name || 'CO')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join('');
 
   return (
-    <div className="max-w-3xl space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-[#111827]">
-            {isOnboarding ? 'Company Onboarding' : 'Company Profile'}
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            {isOnboarding
-              ? 'Register your company to start creating job postings.'
-              : 'Manage your company details and view verification status.'}
-          </p>
-        </div>
+    <div className="max-w-4xl space-y-6">
+      <PageHeader
+        title={isOnboarding ? 'Company Onboarding' : 'Company Profile'}
+        description={
+          isOnboarding
+            ? 'Set up your organization profile before creating and publishing job openings.'
+            : 'Keep your company overview, contact details, and verification status up to date.'
+        }
+      />
 
-        {company && (
-          <span
-            className={`px-3 py-1 rounded-full text-xs font-medium ${
-              company.verificationStatus === 'Verified'
-                ? 'bg-emerald-100 text-emerald-800'
-                : company.verificationStatus === 'Pending'
-                ? 'bg-amber-100 text-amber-800'
-                : 'bg-red-100 text-red-800'
-            }`}
-          >
-            {company.verificationStatus}
-          </span>
-        )}
-      </div>
+      {/* Company Overview Banner */}
+      {company && (
+        <div className="overflow-hidden rounded-2xl border border-[#DDE7E1] bg-white shadow-sm">
+          <div className="h-20 bg-gradient-to-r from-[#102C24] via-[#075E46] to-[#0D8A62]" />
+          <div className="px-6 pb-6 -mt-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+            <div className="flex items-end gap-4">
+              <div className="h-16 w-16 rounded-2xl bg-[#E8F4EE] border-4 border-white shadow-sm flex items-center justify-center text-xl font-bold text-[#075E46] font-heading shrink-0">
+                {initials}
+              </div>
+              <div className="pt-2">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 className="font-heading text-lg font-bold text-[#172B24]">{company.name}</h2>
+                  <SemanticStatusBadge status={company.verificationStatus} />
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[#64746C]">
+                  <span>{company.industry}</span>
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="h-3.5 w-3.5" /> {company.location}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Mail className="h-3.5 w-3.5" /> {company.contactEmail}
+                  </span>
+                </div>
+              </div>
+            </div>
 
-      {feedback && (
-        <div
-          className={`rounded-xl border p-3.5 text-sm flex items-start gap-2.5 ${
-            feedback.type === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-              : 'border-red-200 bg-red-50 text-[#DC2626]'
-          }`}
-        >
-          {feedback.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
-          ) : (
-            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-          )}
-          <span>{feedback.message}</span>
+            {company.website && (
+              <a
+                href={company.website}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDE7E1] bg-[#F5F8F6] px-3.5 py-2 text-xs font-semibold text-[#075E46] hover:bg-[#E8F4EE] transition-colors self-start sm:self-end"
+              >
+                <Globe className="h-3.5 w-3.5" />
+                Visit Website
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
+          </div>
         </div>
       )}
 
+      {/* Verification Status Explanation */}
+      {company && (
+        <div
+          className={`rounded-2xl border p-4 sm:px-6 flex items-start gap-3 ${
+            company.verificationStatus === 'Verified'
+              ? 'border-[#0D8A62]/30 bg-[#E8F4EE]/60'
+              : company.verificationStatus === 'Pending'
+                ? 'border-amber-200 bg-amber-50/70'
+                : 'border-red-200 bg-red-50/70'
+          }`}
+        >
+          {company.verificationStatus === 'Verified' ? (
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-[#075E46] mt-0.5" />
+          ) : company.verificationStatus === 'Pending' ? (
+            <AlertTriangle className="h-5 w-5 shrink-0 text-[#D97706] mt-0.5" />
+          ) : (
+            <ShieldAlert className="h-5 w-5 shrink-0 text-[#DC2626] mt-0.5" />
+          )}
+          <div className="space-y-1 text-xs">
+            <p className="text-sm font-semibold text-[#172B24]">
+              Verification Status: {company.verificationStatus}
+            </p>
+            <p className="text-[#64746C] leading-relaxed">
+              {company.verificationStatus === 'Verified'
+                ? 'Your organization is verified by a TalentMatch administrator. Published jobs appear in candidate search and receive applications.'
+                : company.verificationStatus === 'Pending'
+                  ? 'Administrative verification is required before your published jobs become visible to candidates. You can draft jobs while verification is pending.'
+                  : company.verificationStatus === 'Suspended'
+                    ? 'This company account is currently suspended. Job publication and new applications are restricted while existing recruitment history is preserved.'
+                    : 'This company verification was rejected. Please review your details and contact platform support.'}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Company Information Form */}
       <form
-        onSubmit={handleSubmit((v) => mutation.mutate(v))}
-        className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4"
+        onSubmit={handleSubmit((values) => mutation.mutate(values))}
+        className="rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-sm space-y-5"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-slate-700">Company Name</label>
-            <input {...register('name')} placeholder="TechNova Solutions" className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300" />
-            {errors.name && <p className="text-xs text-[#DC2626]">{errors.name.message}</p>}
+        <div className="flex items-center gap-2.5 border-b border-[#DDE7E1] pb-4">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E8F4EE] text-[#075E46]">
+            <Building2 className="h-4 w-4" />
           </div>
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-slate-700">Industry</label>
-            <input {...register('industry')} placeholder="Information Technology" className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300" />
-            {errors.industry && <p className="text-xs text-[#DC2626]">{errors.industry.message}</p>}
-          </div>
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-slate-700">Location</label>
-            <input {...register('location')} placeholder="Ahmedabad, Gujarat" className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300" />
-            {errors.location && <p className="text-xs text-[#DC2626]">{errors.location.message}</p>}
-          </div>
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-slate-700">Contact Email</label>
-            <input type="email" {...register('contactEmail')} placeholder="hr@technova.example" className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300" />
-            {errors.contactEmail && <p className="text-xs text-[#DC2626]">{errors.contactEmail.message}</p>}
-          </div>
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-slate-700">Website</label>
-            <input type="url" {...register('website')} placeholder="https://technova.example" className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300" />
-            {errors.website && <p className="text-xs text-[#DC2626]">{errors.website.message}</p>}
-          </div>
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-slate-700">Company Size</label>
-            <input {...register('companySize')} placeholder="51-200 employees" className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300" />
+          <div>
+            <h2 className="font-heading text-base font-bold text-[#172B24]">
+              Organization Details
+            </h2>
+            <p className="text-xs text-[#64746C]">
+              Information shown to candidates on your job postings.
+            </p>
           </div>
         </div>
 
-        <div className="space-y-1">
-          <label className="text-xs font-medium text-slate-700">Description</label>
-          <textarea rows={4} {...register('description')} placeholder="Tell candidates about your company..." className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300" />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-[#172B24]">
+              Company Name <span className="text-[#DC2626]">*</span>
+            </label>
+            <input
+              type="text"
+              placeholder="Acme Technologies Pvt Ltd"
+              {...register('name')}
+              className="w-full rounded-xl border border-[#DDE7E1] px-3.5 py-2.5 text-sm text-[#172B24] focus:border-[#075E46] focus:outline-none focus:ring-2 focus:ring-[#075E46]/20"
+            />
+            {errors.name && <p className="mt-1 text-xs text-[#DC2626]">{errors.name.message}</p>}
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-[#172B24]">
+              Industry <span className="text-[#DC2626]">*</span>
+            </label>
+            <input
+              type="text"
+              placeholder="Software & IT Services"
+              {...register('industry')}
+              className="w-full rounded-xl border border-[#DDE7E1] px-3.5 py-2.5 text-sm text-[#172B24] focus:border-[#075E46] focus:outline-none focus:ring-2 focus:ring-[#075E46]/20"
+            />
+            {errors.industry && <p className="mt-1 text-xs text-[#DC2626]">{errors.industry.message}</p>}
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-[#172B24]">
+              Location <span className="text-[#DC2626]">*</span>
+            </label>
+            <input
+              type="text"
+              placeholder="Bengaluru, Karnataka"
+              {...register('location')}
+              className="w-full rounded-xl border border-[#DDE7E1] px-3.5 py-2.5 text-sm text-[#172B24] focus:border-[#075E46] focus:outline-none focus:ring-2 focus:ring-[#075E46]/20"
+            />
+            {errors.location && <p className="mt-1 text-xs text-[#DC2626]">{errors.location.message}</p>}
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-[#172B24]">
+              Contact Email <span className="text-[#DC2626]">*</span>
+            </label>
+            <input
+              type="email"
+              placeholder="careers@company.com"
+              {...register('contactEmail')}
+              className="w-full rounded-xl border border-[#DDE7E1] px-3.5 py-2.5 text-sm text-[#172B24] focus:border-[#075E46] focus:outline-none focus:ring-2 focus:ring-[#075E46]/20"
+            />
+            {errors.contactEmail && (
+              <p className="mt-1 text-xs text-[#DC2626]">{errors.contactEmail.message}</p>
+            )}
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-[#172B24]">Website</label>
+            <input
+              type="url"
+              placeholder="https://company.com"
+              {...register('website')}
+              className="w-full rounded-xl border border-[#DDE7E1] px-3.5 py-2.5 text-sm text-[#172B24] focus:border-[#075E46] focus:outline-none focus:ring-2 focus:ring-[#075E46]/20"
+            />
+            {errors.website && <p className="mt-1 text-xs text-[#DC2626]">{errors.website.message}</p>}
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-[#172B24]">Company Size</label>
+            <input
+              type="text"
+              placeholder="50-200 employees"
+              {...register('companySize')}
+              className="w-full rounded-xl border border-[#DDE7E1] px-3.5 py-2.5 text-sm text-[#172B24] focus:border-[#075E46] focus:outline-none focus:ring-2 focus:ring-[#075E46]/20"
+            />
+          </div>
         </div>
 
-        <div className="flex justify-end">
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold text-[#172B24]">Description</label>
+          <textarea
+            rows={4}
+            placeholder="Describe your company's mission, products, and engineering culture..."
+            {...register('description')}
+            className="w-full rounded-xl border border-[#DDE7E1] px-3.5 py-2.5 text-sm text-[#172B24] focus:border-[#075E46] focus:outline-none focus:ring-2 focus:ring-[#075E46]/20"
+          />
+        </div>
+
+        <div className="flex justify-end border-t border-[#DDE7E1] pt-4">
           <button
             type="submit"
             disabled={mutation.isPending}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-sm font-medium cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#075E46] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0D8A62] disabled:opacity-60 cursor-pointer"
           >
-            <Building2 className="w-4 h-4" />
-            {mutation.isPending ? 'Saving...' : company ? 'Update Company' : 'Create Company'}
+            {mutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+            {mutation.isPending
+              ? 'Saving...'
+              : isOnboarding
+                ? 'Create Company Profile'
+                : 'Save Company Profile'}
           </button>
         </div>
       </form>
