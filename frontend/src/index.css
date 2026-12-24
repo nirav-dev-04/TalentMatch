@@ -24,6 +24,7 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
@@ -31,7 +32,22 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   margin: 0;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Hide scrollbar visuals across all scrollable elements while preserving scrolling */
+*,
+*::before,
+*::after {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 h1, h2, h3, h4, .font-heading {
