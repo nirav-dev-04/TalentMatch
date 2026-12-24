@@ -2,144 +2,341 @@ import {
   Bookmark,
   Briefcase,
   Calendar,
+  ChevronDown,
   FileText,
   LayoutDashboard,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
   Settings,
   Sparkles,
   User as UserIcon,
   X,
 } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { NotificationBell } from '../components/NotificationBell';
+import { TalentMatchLogo } from '../components/TalentMatchLogo';
 import { useAuth } from '../features/auth/AuthContext';
 
-const navItems = [
-  { label: 'Dashboard', to: '/candidate/dashboard', icon: LayoutDashboard, available: true },
-  { label: 'Find Jobs', to: '/candidate/jobs', icon: Search, available: true },
-  { label: 'AI Matches', to: '/candidate/matches', icon: Sparkles, available: true },
-  { label: 'Saved Jobs', to: '/candidate/saved-jobs', icon: Bookmark, available: true },
-  { label: 'Applications', to: '/candidate/applications', icon: Briefcase, available: true },
-  { label: 'Interviews', to: '/candidate/interviews', icon: Calendar, available: true },
-  { label: 'Offers', to: '/candidate/offers', icon: FileText, available: true },
-  { label: 'My Profile', to: '/candidate/profile', icon: UserIcon, available: true },
-  { label: 'My Resume', to: '/candidate/resumes', icon: FileText, available: true },
-  { label: 'Settings', to: '/candidate/settings', icon: Settings, available: true },
+interface NavGroup {
+  title: string;
+  items: { label: string; to: string; icon: typeof LayoutDashboard }[];
+}
+
+const navGroups: NavGroup[] = [
+  {
+    title: 'Career',
+    items: [
+      { label: 'Dashboard', to: '/candidate/dashboard', icon: LayoutDashboard },
+      { label: 'Find Jobs', to: '/candidate/jobs', icon: Search },
+      { label: 'AI Matches', to: '/candidate/matches', icon: Sparkles },
+      { label: 'Saved Jobs', to: '/candidate/saved-jobs', icon: Bookmark },
+    ],
+  },
+  {
+    title: 'Recruitment',
+    items: [
+      { label: 'Applications', to: '/candidate/applications', icon: Briefcase },
+      { label: 'Interviews', to: '/candidate/interviews', icon: Calendar },
+      { label: 'Offers', to: '/candidate/offers', icon: FileText },
+    ],
+  },
+  {
+    title: 'Account',
+    items: [
+      { label: 'My Profile', to: '/candidate/profile', icon: UserIcon },
+      { label: 'My Resume', to: '/candidate/resumes', icon: FileText },
+      { label: 'Settings', to: '/candidate/settings', icon: Settings },
+    ],
+  },
 ];
+
+function getPageTitle(pathname: string): string {
+  if (pathname.startsWith('/candidate/dashboard')) return 'Dashboard';
+  if (pathname.startsWith('/candidate/jobs/')) return 'Job Details';
+  if (pathname.startsWith('/candidate/jobs')) return 'Find Jobs';
+  if (pathname.startsWith('/candidate/matches') || pathname.startsWith('/candidate/ai-matches')) return 'AI Matches';
+  if (pathname.startsWith('/candidate/saved-jobs')) return 'Saved Jobs';
+  if (pathname.startsWith('/candidate/applications/')) return 'Application Details';
+  if (pathname.startsWith('/candidate/applications')) return 'My Applications';
+  if (pathname.startsWith('/candidate/interviews')) return 'Interviews';
+  if (pathname.startsWith('/candidate/offers')) return 'Offers';
+  if (pathname.startsWith('/candidate/profile')) return 'My Profile';
+  if (pathname.startsWith('/candidate/resumes')) return 'My Resume';
+  if (pathname.startsWith('/candidate/settings')) return 'Settings';
+  return 'Candidate Portal';
+}
+
+function getInitials(name?: string | null): string {
+  if (!name) return 'C';
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? 'C';
+  return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
+}
 
 export function CandidateLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const prefersReducedMotion = useReducedMotion();
+
+  const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
 
   const handleLogout = async () => {
+    setAccountMenuOpen(false);
     await logout();
     navigate('/login', { replace: true });
   };
 
-  const sidebarContent = (
-    <div className="flex flex-col h-full bg-white border-r border-slate-200 w-64">
-      <div className="h-16 px-5 flex items-center justify-between border-b border-slate-200">
-        <div className="flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-lg bg-[#4F46E5] text-white flex items-center justify-center">
-            <Sparkles className="w-4 h-4" />
-          </div>
-          <span className="font-semibold text-[#111827]">TalentMatch</span>
-        </div>
-        <button
-          type="button"
-          onClick={() => setMobileOpen(false)}
-          className="lg:hidden p-1 text-slate-500 hover:text-slate-800"
-          aria-label="Close sidebar"
-        >
-          <X className="w-5 h-5" />
-        </button>
-      </div>
+  const pageTitle = getPageTitle(location.pathname);
+  const initials = getInitials(user?.fullName);
 
-      <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
+  const renderNavContent = (isMobile = false) => {
+    const isCompact = collapsed && !isMobile;
+
+    return (
+      <div className="flex h-full flex-col bg-white border-r border-[#DDE7E1]">
+        {/* Brand Header */}
+        <div className="flex h-16 items-center justify-between border-b border-[#DDE7E1] px-4">
+          <Link to="/" className="flex items-center gap-2 focus:outline-none">
+            <TalentMatchLogo variant="light" size="sm" iconOnly={isCompact} />
+          </Link>
+
+          {isMobile ? (
+            <button
+              type="button"
               onClick={() => setMobileOpen(false)}
-              className={({ isActive }) =>
-                `flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                  isActive
-                    ? 'bg-[#4F46E5] text-white'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-[#111827]'
-                }`
-              }
+              className="rounded-lg p-1.5 text-[#64746C] hover:bg-[#F5F8F6] hover:text-[#172B24]"
+              aria-label="Close navigation"
             >
-              <span className="flex items-center gap-3">
-                <Icon className="w-4 h-4 shrink-0" />
-                {item.label}
-              </span>
-              {!item.available && (
-                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
-                  Soon
-                </span>
+              <X className="h-5 w-5" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setCollapsed((c) => !c)}
+              className="rounded-lg p-1.5 text-[#64746C] hover:bg-[#E8F4EE] hover:text-[#075E46] cursor-pointer"
+              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              {collapsed ? (
+                <PanelLeftOpen className="h-4 w-4" />
+              ) : (
+                <PanelLeftClose className="h-4 w-4" />
               )}
-            </NavLink>
-          );
-        })}
-      </nav>
-
-      <div className="p-3 border-t border-slate-200">
-        <div className="px-3 py-2 mb-2">
-          <p className="text-sm font-medium text-[#111827] truncate">{user?.fullName}</p>
-          <p className="text-xs text-slate-500 truncate">{user?.email}</p>
+            </button>
+          )}
         </div>
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-red-50 hover:text-[#DC2626] transition-colors cursor-pointer"
-        >
-          <LogOut className="w-4 h-4" />
-          Sign out
-        </button>
-      </div>
-    </div>
-  );
 
-  return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#111827] flex">
-      <aside className="hidden lg:block shrink-0">{sidebarContent}</aside>
+        {!isCompact && (
+          <div className="px-4 pt-3 pb-1">
+            <span className="inline-block rounded-md bg-[#E8F4EE] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#075E46]">
+              Candidate Workspace
+            </span>
+          </div>
+        )}
 
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-slate-900/40" onClick={() => setMobileOpen(false)} />
-          <div className="relative z-10">{sidebarContent}</div>
-        </div>
-      )}
+        {/* Navigation Groups */}
+        <nav aria-label="Candidate navigation" className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+          {navGroups.map((group) => (
+            <div key={group.title} className="space-y-1">
+              {!isCompact && (
+                <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-[#64746C]">
+                  {group.title}
+                </p>
+              )}
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    title={isCompact ? item.label : undefined}
+                    onClick={() => setMobileOpen(false)}
+                    className={({ isActive }) =>
+                      `group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                        isCompact ? 'justify-center' : ''
+                      } ${
+                        isActive
+                          ? 'bg-[#E8F4EE] text-[#075E46] font-semibold'
+                          : 'text-[#64746C] hover:bg-[#F5F8F6] hover:text-[#172B24]'
+                      }`
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        {isActive && (
+                          <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r bg-[#075E46]" />
+                        )}
+                        <Icon
+                          className={`h-4 w-4 shrink-0 ${
+                            isActive ? 'text-[#075E46]' : 'text-[#64746C] group-hover:text-[#172B24]'
+                          }`}
+                        />
+                        {!isCompact && <span className="truncate">{item.label}</span>}
+                      </>
+                    )}
+                  </NavLink>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between">
+        {/* Bottom Profile & Sign Out */}
+        <div className="border-t border-[#DDE7E1] p-3 space-y-2">
+          <div className={`flex items-center gap-2.5 rounded-xl bg-[#F5F8F6] p-2 ${isCompact ? 'justify-center' : ''}`}>
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#075E46] text-xs font-bold text-white">
+              {initials}
+            </div>
+            {!isCompact && (
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-semibold text-[#172B24]">{user?.fullName}</p>
+                <p className="truncate text-[11px] text-[#64746C]">{user?.email}</p>
+              </div>
+            )}
+          </div>
           <button
             type="button"
-            onClick={() => setMobileOpen(true)}
-            className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
-            aria-label="Open menu"
+            onClick={handleLogout}
+            title={isCompact ? 'Sign Out' : undefined}
+            className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-[#64746C] transition-colors hover:bg-red-50 hover:text-[#DC2626] cursor-pointer ${
+              isCompact ? 'justify-center' : ''
+            }`}
           >
-            <Menu className="w-5 h-5" />
+            <LogOut className="h-4 w-4 shrink-0" />
+            {!isCompact && <span>Sign Out</span>}
           </button>
-          <div className="hidden lg:block text-sm font-medium text-slate-500">
-            Candidate Portal
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="flex min-h-screen bg-[#F5F8F6] text-[#172B24]">
+      {/* Desktop Sidebar */}
+      <aside
+        className={`hidden shrink-0 transition-all duration-200 lg:block ${
+          collapsed ? 'w-[76px]' : 'w-64'
+        }`}
+      >
+        <div className="sticky top-0 h-screen">{renderNavContent(false)}</div>
+      </aside>
+
+      {/* Mobile Drawer */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <div className="fixed inset-0 z-50 flex lg:hidden">
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0 }}
+              onClick={() => setMobileOpen(false)}
+              className="fixed inset-0 bg-[#102C24]/40"
+            />
+            <motion.div
+              initial={prefersReducedMotion ? false : { x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={prefersReducedMotion ? undefined : { x: '-100%' }}
+              transition={{ duration: 0.22 }}
+              className="relative z-10 h-full w-64"
+            >
+              {renderNavContent(true)}
+            </motion.div>
           </div>
+        )}
+      </AnimatePresence>
+
+      {/* Main Column */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#DDE7E1] bg-white/95 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              className="rounded-lg border border-[#DDE7E1] p-2 text-[#172B24] hover:bg-[#F5F8F6] lg:hidden"
+              aria-label="Open navigation"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <div className="flex items-center gap-2 text-sm">
+              <Link to="/candidate/dashboard" className="hidden text-[#64746C] hover:text-[#075E46] sm:inline">
+                Candidate
+              </Link>
+              <span className="hidden text-[#DDE7E1] sm:inline">/</span>
+              <span className="font-heading font-bold text-[#172B24]">{pageTitle}</span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
             <NotificationBell />
-            <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-[#4F46E5]/10 text-[#4F46E5]">
-              Candidate
-            </span>
+
+            {/* Account Dropdown */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setAccountMenuOpen((o) => !o)}
+                aria-expanded={accountMenuOpen}
+                className="inline-flex items-center gap-2 rounded-xl border border-[#DDE7E1] bg-white px-2.5 py-1.5 text-sm font-medium text-[#172B24] transition-colors hover:bg-[#F5F8F6] cursor-pointer"
+              >
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#075E46] text-xs font-bold text-white">
+                  {initials}
+                </span>
+                <span className="hidden max-w-[140px] truncate sm:inline">{user?.fullName}</span>
+                <ChevronDown className="h-3.5 w-3.5 text-[#64746C]" />
+              </button>
+
+              <AnimatePresence>
+                {accountMenuOpen && (
+                  <motion.div
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={prefersReducedMotion ? undefined : { opacity: 0, y: 6 }}
+                    transition={{ duration: 0.16 }}
+                    className="absolute right-0 mt-2 w-52 overflow-hidden rounded-2xl border border-[#DDE7E1] bg-white py-1.5 shadow-lg z-40"
+                  >
+                    <div className="border-b border-[#DDE7E1] px-4 py-2">
+                      <p className="truncate text-xs font-semibold text-[#172B24]">{user?.fullName}</p>
+                      <p className="truncate text-[11px] text-[#64746C]">{user?.email}</p>
+                    </div>
+                    <Link
+                      to="/candidate/profile"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="block px-4 py-2 text-xs font-medium text-[#172B24] hover:bg-[#E8F4EE] hover:text-[#075E46]"
+                    >
+                      My Profile
+                    </Link>
+                    <Link
+                      to="/candidate/settings"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="block px-4 py-2 text-xs font-medium text-[#172B24] hover:bg-[#E8F4EE] hover:text-[#075E46]"
+                    >
+                      Settings
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="block w-full px-4 py-2 text-left text-xs font-medium text-[#DC2626] hover:bg-red-50 cursor-pointer"
+                    >
+                      Sign Out
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
-          <Outlet />
+        <main className="flex-1 p-5 sm:p-7 lg:p-8">
+          <div className="mx-auto max-w-7xl">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

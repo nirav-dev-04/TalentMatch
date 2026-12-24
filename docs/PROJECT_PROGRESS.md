@@ -38,8 +38,20 @@
   - Audited all frontend service URLs, backend controller authorization policies, `MatchingService` deterministic recalculation (zero Groq calls), secret hygiene, and database health (`/health/db` Healthy).
   - Verified **50/50** backend tests pass (`dotnet test TalentMatch.slnx`) and frontend production build succeeds (`npm run build`, 0 errors).
 
+- **Phase 9.0: Homepage and Frontend Routing Correction**
+  - Restored `/` as the dedicated public TalentMatch homepage (`HomePage.tsx`) instead of redirecting to `/jobs`, while preserving `/jobs`, `/jobs/:id`, `/login`, `/register`, and all role-based portal routes.
+- **Phase 9.1: Premium Animated Public Homepage**
+  - Established the **Emerald Enterprise** design system (`#075E46`, `#0D8A62`, `#102C24`, `#E8F4EE`, `#F5F8F6`, `#172B24`, `#64746C`, `#DDE7E1`, `Manrope` + `Inter`, `motion/react` with `useReducedMotion()`).
+  - Created the original TalentMatch geometric logo & brand mark, sticky public header, 12-section animated homepage, and footer.
+- **Phase 9.2: Premium Login, Registration and Password Recovery**
+  - Redesigned `/login` and `/register` with full-height split-screen Emerald Enterprise layouts, non-human AI/recruitment artwork, `PasswordInput`, `PasswordStrengthIndicator`, and password recovery pages (`/forgot-password`, `/reset-password`).
+- **Phase 9.3: Complete Candidate Portal UI/UX Redesign**
+  - Added global `ToastProvider` (`ToastContext.tsx`) and shared `EmeraldPrimitives.tsx` (`PageHeader`, `StatCard`, `SemanticStatusBadge`, `SkillTag`, `ProgressRing`, `EmptyState`, `ErrorState`, `StatGridSkeleton`, `CardListSkeleton`, `ConfirmationDialog`).
+  - Redesigned `CandidateLayout.tsx` (collapsible sidebar, grouped Career/Recruitment/Account nav, sticky topbar with breadcrumbs, `NotificationBell.tsx`, account menu) and all Candidate Portal & shared job/settings pages: `CandidateDashboardPage`, `JobSearchPage`, `JobDetailsPage`, `CandidateMatchesPage`, `SavedJobsPage`, `CandidateApplicationsPage`, `CandidateApplicationDetailsPage`, `CandidateInterviewsPage`, `CandidateOffersPage`, `CandidateProfilePage`, `CandidateResumesPage`, and `AccountSettingsPage`.
+  - Preserved 100% of existing API integrations, Zod validation, `StatusBadge` export, and Apply/Withdraw/Reapply workflows; verified `npm --prefix frontend run build` succeeds with 0 errors.
+
 ## Pending Tasks
-- **Phase 9: Final Frontend Integration & Workable-Inspired UI/UX Redesign**
+- **Phase 9.4+: Recruiter & Admin Portal UI/UX Redesign**
 - **Phase 10: Testing and Deployment Preparation**
 
 ## Known Issues & Notes

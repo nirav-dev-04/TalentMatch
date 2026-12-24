@@ -1,9 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, Briefcase, Loader2, Lock, Mail, Sparkles, User as UserIcon } from 'lucide-react';
+import { Loader2, Mail, User as UserIcon } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
+import { AuthErrorMessage } from '../../components/auth/AuthErrorMessage';
+import { AuthLayout } from '../../components/auth/AuthLayout';
+import { PasswordInput } from '../../components/auth/PasswordInput';
+import { PasswordStrengthIndicator } from '../../components/auth/PasswordStrengthIndicator';
+import { RoleSelectionCard } from '../../components/auth/RoleSelectionCard';
+import { TalentMatchLogo } from '../../components/TalentMatchLogo';
 import { getDashboardPathForRole, useAuth } from '../../features/auth/AuthContext';
 import { extractApiErrorMessage } from '../../services/api';
 
@@ -33,7 +40,12 @@ type RegisterFormValues = z.infer<typeof registerSchema>;
 export function RegisterPage() {
   const { register: registerUser } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const prefersReducedMotion = useReducedMotion();
   const [apiError, setApiError] = useState<string | null>(null);
+
+  const preselectedRole =
+    searchParams.get('role')?.toLowerCase() === 'recruiter' ? 'Recruiter' : 'Candidate';
 
   const {
     register,
@@ -48,11 +60,12 @@ export function RegisterPage() {
       email: '',
       password: '',
       confirmPassword: '',
-      role: 'Candidate',
+      role: preselectedRole,
     },
   });
 
   const selectedRole = watch('role');
+  const passwordValue = watch('password');
 
   const onSubmit = async (values: RegisterFormValues) => {
     setApiError(null);
@@ -65,171 +78,126 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
-      <div className="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-sm p-8 space-y-6">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-[#4F46E5] text-white flex items-center justify-center">
-            <Sparkles className="w-5 h-5" />
+    <AuthLayout
+      visualMode={selectedRole === 'Recruiter' ? 'register-recruiter' : 'register-candidate'}
+    >
+      <div className="space-y-5">
+        <div className="space-y-1.5">
+          <div className="hidden lg:block pb-1">
+            <TalentMatchLogo variant="light" size="sm" />
           </div>
-          <div>
-            <h1 className="text-xl font-semibold text-[#111827]">Create your TalentMatch account</h1>
-            <p className="text-sm text-slate-500">Choose your role to get started</p>
-          </div>
+          <h1 className="font-heading text-2xl font-extrabold tracking-tight text-[#172B24] sm:text-3xl">
+            Create your account
+          </h1>
+          <p className="text-sm text-[#64746C]">
+            Select your account type to get started with TalentMatch.
+          </p>
         </div>
 
-        {apiError && (
-          <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-[#DC2626]">
-            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-            <span>{apiError}</span>
-          </div>
-        )}
+        <AuthErrorMessage message={apiError} />
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-          <div className="space-y-2">
-            <span className="block text-sm font-medium text-[#111827]">I am a</span>
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setValue('role', 'Candidate', { shouldValidate: true })}
-                className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-                  selectedRole === 'Candidate'
-                    ? 'border-[#4F46E5] bg-[#4F46E5]/5 ring-2 ring-[#4F46E5]/20'
-                    : 'border-slate-200 hover:border-slate-300'
-                }`}
-              >
-                <div className="flex items-center gap-2 font-medium text-sm text-[#111827]">
-                  <UserIcon className="w-4 h-4 text-[#4F46E5]" />
-                  Candidate
-                </div>
-                <p className="text-xs text-slate-500 mt-1">Find jobs &amp; track applications</p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setValue('role', 'Recruiter', { shouldValidate: true })}
-                className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-                  selectedRole === 'Recruiter'
-                    ? 'border-[#4F46E5] bg-[#4F46E5]/5 ring-2 ring-[#4F46E5]/20'
-                    : 'border-slate-200 hover:border-slate-300'
-                }`}
-              >
-                <div className="flex items-center gap-2 font-medium text-sm text-[#111827]">
-                  <Briefcase className="w-4 h-4 text-[#4F46E5]" />
-                  Recruiter
-                </div>
-                <p className="text-xs text-slate-500 mt-1">Post jobs &amp; screen candidates</p>
-              </button>
+          <div className="space-y-1.5">
+            <span className="block text-sm font-medium text-[#172B24]">I am joining as</span>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <RoleSelectionCard
+                role="Candidate"
+                selected={selectedRole === 'Candidate'}
+                onSelect={() => setValue('role', 'Candidate', { shouldValidate: true })}
+              />
+              <RoleSelectionCard
+                role="Recruiter"
+                selected={selectedRole === 'Recruiter'}
+                onSelect={() => setValue('role', 'Recruiter', { shouldValidate: true })}
+              />
             </div>
-            {errors.role && (
-              <p className="text-xs text-[#DC2626]">{errors.role.message}</p>
-            )}
+            {errors.role && <p className="text-xs text-[#DC2626]">{errors.role.message}</p>}
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="fullName" className="block text-sm font-medium text-[#111827]">
+            <label htmlFor="fullName" className="block text-sm font-medium text-[#172B24]">
               Full name
             </label>
             <div className="relative">
-              <UserIcon className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <UserIcon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64746C]" />
               <input
                 id="fullName"
                 type="text"
                 autoComplete="name"
-                placeholder="Rahul Patel"
+                placeholder="Your full name"
                 {...register('fullName')}
-                className="w-full pl-10 pr-3 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 focus:border-[#4F46E5]"
+                className={`h-12 w-full rounded-xl border border-[#DDE7E1] bg-white pl-10 pr-3.5 text-sm text-[#172B24] placeholder:text-[#64746C]/70 transition-colors focus:border-[#075E46] focus:outline-none focus:ring-2 focus:ring-[#075E46]/20 ${
+                  errors.fullName ? 'border-red-300 focus:border-red-500 focus:ring-red-200' : ''
+                }`}
               />
             </div>
-            {errors.fullName && (
-              <p className="text-xs text-[#DC2626]">{errors.fullName.message}</p>
-            )}
+            {errors.fullName && <p className="text-xs text-[#DC2626]">{errors.fullName.message}</p>}
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="email" className="block text-sm font-medium text-[#111827]">
+            <label htmlFor="email" className="block text-sm font-medium text-[#172B24]">
               Email address
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64746C]" />
               <input
                 id="email"
                 type="email"
                 autoComplete="email"
-                placeholder="rahul@example.com"
+                placeholder="you@example.com"
                 {...register('email')}
-                className="w-full pl-10 pr-3 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 focus:border-[#4F46E5]"
+                className={`h-12 w-full rounded-xl border border-[#DDE7E1] bg-white pl-10 pr-3.5 text-sm text-[#172B24] placeholder:text-[#64746C]/70 transition-colors focus:border-[#075E46] focus:outline-none focus:ring-2 focus:ring-[#075E46]/20 ${
+                  errors.email ? 'border-red-300 focus:border-red-500 focus:ring-red-200' : ''
+                }`}
               />
             </div>
-            {errors.email && (
-              <p className="text-xs text-[#DC2626]">{errors.email.message}</p>
-            )}
+            {errors.email && <p className="text-xs text-[#DC2626]">{errors.email.message}</p>}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label htmlFor="password" className="block text-sm font-medium text-[#111827]">
-                Password
-              </label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  id="password"
-                  type="password"
-                  autoComplete="new-password"
-                  placeholder="••••••••"
-                  {...register('password')}
-                  className="w-full pl-10 pr-3 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 focus:border-[#4F46E5]"
-                />
-              </div>
-              {errors.password && (
-                <p className="text-xs text-[#DC2626]">{errors.password.message}</p>
-              )}
-            </div>
+          <PasswordInput
+            id="password"
+            label="Password"
+            autoComplete="new-password"
+            placeholder="Create a strong password"
+            error={errors.password?.message}
+            {...register('password')}
+          />
 
-            <div className="space-y-1.5">
-              <label htmlFor="confirmPassword" className="block text-sm font-medium text-[#111827]">
-                Confirm password
-              </label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  id="confirmPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  placeholder="••••••••"
-                  {...register('confirmPassword')}
-                  className="w-full pl-10 pr-3 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 focus:border-[#4F46E5]"
-                />
-              </div>
-              {errors.confirmPassword && (
-                <p className="text-xs text-[#DC2626]">{errors.confirmPassword.message}</p>
-              )}
-            </div>
-          </div>
+          <PasswordStrengthIndicator password={passwordValue ?? ''} />
 
-          <button
+          <PasswordInput
+            id="confirmPassword"
+            label="Confirm password"
+            autoComplete="new-password"
+            placeholder="Re-enter your password"
+            error={errors.confirmPassword?.message}
+            {...register('confirmPassword')}
+          />
+
+          <motion.button
             type="submit"
             disabled={isSubmitting}
-            className="w-full py-2.5 px-4 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-sm font-medium transition-colors disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
+            whileTap={prefersReducedMotion ? undefined : { scale: 0.99 }}
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#075E46] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#0D8A62] disabled:opacity-60 cursor-pointer"
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" />
                 Creating account...
               </>
             ) : (
-              'Create account'
+              'Create Account'
             )}
-          </button>
+          </motion.button>
         </form>
 
-        <p className="text-center text-sm text-slate-600">
+        <p className="text-center text-sm text-[#64746C]">
           Already have an account?{' '}
-          <Link to="/login" className="font-medium text-[#4F46E5] hover:underline">
+          <Link to="/login" className="font-semibold text-[#075E46] hover:underline">
             Sign in
           </Link>
         </p>
       </div>
-    </div>
+    </AuthLayout>
   );
 }

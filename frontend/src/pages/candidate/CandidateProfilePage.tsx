@@ -4,12 +4,10 @@ import {
   AlertCircle,
   Award,
   Briefcase,
-  CheckCircle2,
   Edit2,
   FileText,
   FolderGit2,
   GraduationCap,
-  Loader2,
   Plus,
   Trash2,
   X,
@@ -20,6 +18,14 @@ import { Link } from 'react-router-dom';
 import { z } from 'zod';
 import { extractApiErrorMessage } from '../../services/api';
 import { candidateService } from '../../services/candidateService';
+import { useToast } from '../../components/ui/ToastContext';
+import {
+  ConfirmationDialog,
+  ErrorState,
+  PageHeader,
+  ProgressRing,
+  StatGridSkeleton,
+} from '../../components/ui/EmeraldPrimitives';
 import type {
   Certification,
   Education,
@@ -57,7 +63,7 @@ type DeleteTarget =
 
 export function CandidateProfilePage() {
   const queryClient = useQueryClient();
-  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const { showToast } = useToast();
   const [skillSearch, setSkillSearch] = useState('');
   const [eduModal, setEduModal] = useState<{ open: boolean; item?: Education }>({ open: false });
   const [expModal, setExpModal] = useState<{ open: boolean; item?: Experience }>({ open: false });
@@ -65,7 +71,7 @@ export function CandidateProfilePage() {
   const [certModal, setCertModal] = useState<{ open: boolean; item?: Certification }>({ open: false });
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
 
-  const { data: profile, isLoading } = useQuery({
+  const { data: profile, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['candidate-profile'],
     queryFn: candidateService.getMyProfile,
   });
@@ -109,11 +115,11 @@ export function CandidateProfilePage() {
   const updateProfileMutation = useMutation({
     mutationFn: candidateService.updateMyProfile,
     onSuccess: () => {
-      setFeedback({ type: 'success', message: 'Profile updated successfully.' });
+      showToast('Profile updated successfully.', 'success');
       invalidateProfile();
     },
     onError: (err) => {
-      setFeedback({ type: 'error', message: extractApiErrorMessage(err, 'Failed to update profile.') });
+      showToast(extractApiErrorMessage(err, 'Failed to update profile.'), 'error');
     },
   });
 
@@ -121,18 +127,22 @@ export function CandidateProfilePage() {
     mutationFn: candidateService.addSkill,
     onSuccess: () => {
       setSkillSearch('');
+      showToast('Skill added to your profile.', 'success');
       invalidateProfile();
     },
     onError: (err) => {
-      setFeedback({ type: 'error', message: extractApiErrorMessage(err, 'Failed to add skill.') });
+      showToast(extractApiErrorMessage(err, 'Failed to add skill.'), 'error');
     },
   });
 
   const removeSkillMutation = useMutation({
     mutationFn: candidateService.removeSkill,
-    onSuccess: invalidateProfile,
+    onSuccess: () => {
+      showToast('Skill removed.', 'success');
+      invalidateProfile();
+    },
     onError: (err) => {
-      setFeedback({ type: 'error', message: extractApiErrorMessage(err, 'Failed to remove skill.') });
+      showToast(extractApiErrorMessage(err, 'Failed to remove skill.'), 'error');
     },
   });
 
@@ -151,18 +161,38 @@ export function CandidateProfilePage() {
     },
     onSuccess: () => {
       setDeleteTarget(null);
+      showToast('Entry deleted.', 'success');
       invalidateProfile();
     },
     onError: (err) => {
       setDeleteTarget(null);
-      setFeedback({ type: 'error', message: extractApiErrorMessage(err, 'Failed to delete item.') });
+      showToast(extractApiErrorMessage(err, 'Failed to delete item.'), 'error');
     },
   });
 
-  if (isLoading || !profile) {
+  if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-7 h-7 animate-spin text-[#4F46E5]" />
+      <div className="space-y-6">
+        <PageHeader
+          title="My Profile"
+          description="Keep your professional details, skills, and experience up to date."
+        />
+        <StatGridSkeleton />
+      </div>
+    );
+  }
+
+  if (isError || !profile) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="My Profile"
+          description="Keep your professional details, skills, and experience up to date."
+        />
+        <ErrorState
+          message={extractApiErrorMessage(error, 'Could not retrieve your candidate profile.')}
+          onRetry={() => refetch()}
+        />
       </div>
     );
   }
@@ -170,46 +200,67 @@ export function CandidateProfilePage() {
   const activeResume = profile.resumes.find((r) => r.isActive);
   const assignedSkillIds = new Set(profile.skills.map((s) => s.id));
   const availableSkills = catalogSkills.filter((s) => !assignedSkillIds.has(s.id));
+  const initials = (profile.fullName || 'C')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0].toUpperCase())
+    .join('');
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-[#111827]">My Profile</h1>
-        <p className="text-sm text-slate-500 mt-1">
-          Keep your professional details, skills, and experience up to date.
-        </p>
-      </div>
+      <PageHeader
+        title="My Profile"
+        description="Keep your professional details, skills, and experience up to date."
+      />
 
-      {feedback && (
-        <div
-          className={`rounded-xl border p-3.5 text-sm flex items-start gap-2.5 ${
-            feedback.type === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-              : 'border-red-200 bg-red-50 text-[#DC2626]'
-          }`}
-        >
-          {feedback.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
-          ) : (
-            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-          )}
-          <span>{feedback.message}</span>
+      {/* Emerald Profile Cover Summary */}
+      <div className="rounded-2xl border border-[#DDE7E1] bg-white shadow-sm overflow-hidden">
+        <div className="h-20 bg-gradient-to-r from-[#102C24] via-[#075E46] to-[#0D8A62]" />
+        <div className="px-6 pb-6 -mt-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+          <div className="flex items-end gap-4">
+            <div className="h-16 w-16 rounded-2xl bg-[#E8F4EE] border-4 border-white shadow-sm flex items-center justify-center text-xl font-bold text-[#075E46] font-['Manrope'] shrink-0">
+              {initials}
+            </div>
+            <div className="pt-2">
+              <h2 className="text-lg font-bold text-[#172B24] font-['Manrope']">
+                {profile.fullName}
+              </h2>
+              <p className="text-sm text-[#64746C]">
+                {profile.professionalHeadline || 'Add a professional headline to stand out'}
+                {profile.location ? ` · ${profile.location}` : ''}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 self-start sm:self-end bg-[#F5F8F6] px-3.5 py-2 rounded-xl border border-[#DDE7E1]">
+            <ProgressRing percentage={profile.completion.percentage} size={40} strokeWidth={4} />
+            <div>
+              <p className="text-xs font-semibold text-[#172B24]">Profile Strength</p>
+              <p className="text-[11px] text-[#64746C]">
+                {profile.completion.percentage === 100
+                  ? 'All sections complete'
+                  : `${profile.completion.missingSections.length} section(s) left`}
+              </p>
+            </div>
+          </div>
         </div>
-      )}
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <div className="lg:col-span-2 space-y-6">
           {/* Basic Info, Summary, Links, Preferences */}
           <form
             onSubmit={handleSubmit((v) => updateProfileMutation.mutate(v))}
-            className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5"
+            className="bg-white rounded-2xl border border-[#DDE7E1] shadow-sm p-6 space-y-5"
           >
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-[#111827]">Personal &amp; Professional Details</h2>
+            <div className="flex items-center justify-between border-b border-[#DDE7E1] pb-4">
+              <h2 className="text-base font-semibold text-[#172B24] font-['Manrope']">
+                Personal &amp; Professional Details
+              </h2>
               <button
                 type="submit"
                 disabled={isSubmitting || updateProfileMutation.isPending}
-                className="px-4 py-2 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-sm font-medium cursor-pointer disabled:opacity-60"
+                className="px-4 py-2 rounded-xl bg-[#075E46] hover:bg-[#0D8A62] text-white text-sm font-medium transition-colors cursor-pointer disabled:opacity-60"
               >
                 {updateProfileMutation.isPending ? 'Saving...' : 'Save Changes'}
               </button>
@@ -343,23 +394,23 @@ export function CandidateProfilePage() {
           </form>
 
           {/* Technical Skills */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
-            <h2 className="text-base font-semibold text-[#111827]">Technical Skills</h2>
+          <div className="bg-white rounded-2xl border border-[#DDE7E1] shadow-sm p-6 space-y-4">
+            <h2 className="text-base font-semibold text-[#172B24] font-['Manrope']">Technical Skills</h2>
 
             <div className="flex flex-wrap gap-2">
               {profile.skills.length === 0 ? (
-                <p className="text-sm text-slate-500">No skills added yet.</p>
+                <p className="text-sm text-[#64746C]">No skills added yet.</p>
               ) : (
                 profile.skills.map((skill) => (
                   <span
                     key={skill.id}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#4F46E5]/10 text-[#4F46E5] text-xs font-medium"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#0D8A62]/25 bg-[#E8F4EE] px-2.5 py-1 text-xs font-medium text-[#075E46]"
                   >
                     {skill.name}
                     <button
                       type="button"
                       onClick={() => removeSkillMutation.mutate(skill.id)}
-                      className="hover:text-[#DC2626] cursor-pointer"
+                      className="text-[#075E46]/70 hover:text-[#DC2626] cursor-pointer"
                       aria-label={`Remove ${skill.name}`}
                     >
                       <X className="w-3.5 h-3.5" />
@@ -375,14 +426,14 @@ export function CandidateProfilePage() {
                 value={skillSearch}
                 onChange={(e) => setSkillSearch(e.target.value)}
                 placeholder="Search or type a skill (e.g., C#, React, Docker)..."
-                className="flex-1 px-3 py-2 text-sm rounded-xl border border-slate-300"
+                className="flex-1 px-3.5 py-2 text-sm rounded-xl border border-[#DDE7E1] text-[#172B24] focus:outline-none focus:border-[#075E46]"
               />
               {skillSearch.trim() && (
                 <button
                   type="button"
                   disabled={addSkillMutation.isPending}
                   onClick={() => addSkillMutation.mutate({ skillName: skillSearch.trim() })}
-                  className="px-4 py-2 rounded-xl bg-[#4F46E5] text-white text-sm font-medium hover:bg-[#4338CA] cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#075E46] text-white text-sm font-medium hover:bg-[#0D8A62] transition-colors cursor-pointer"
                 >
                   Add
                 </button>
@@ -396,7 +447,7 @@ export function CandidateProfilePage() {
                     key={s.id}
                     type="button"
                     onClick={() => addSkillMutation.mutate({ skillId: s.id })}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 hover:border-[#4F46E5] hover:text-[#4F46E5] text-xs text-slate-600 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#DDE7E1] bg-[#F5F8F6] hover:border-[#075E46] hover:bg-[#E8F4EE] hover:text-[#075E46] text-xs text-[#64746C] transition-colors cursor-pointer"
                   >
                     <Plus className="w-3 h-3" />
                     {s.name}
@@ -503,20 +554,20 @@ export function CandidateProfilePage() {
         </div>
 
         {/* Secondary Right Column */}
-        <div className="space-y-6">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <div className="space-y-6 lg:sticky lg:top-24">
+          <div className="bg-white rounded-2xl border border-[#DDE7E1] shadow-sm p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-[#111827]">Profile Completion</h2>
-              <span className="text-sm font-semibold text-[#4F46E5]">{profile.completion.percentage}%</span>
+              <h2 className="text-base font-semibold text-[#172B24] font-['Manrope']">Profile Completion</h2>
+              <span className="text-sm font-bold text-[#075E46]">{profile.completion.percentage}%</span>
             </div>
-            <div className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+            <div className="w-full h-2.5 rounded-full bg-[#E8F4EE] overflow-hidden">
               <div
-                className="h-full rounded-full bg-[#4F46E5] transition-all"
+                className="h-full rounded-full bg-[#075E46] transition-all"
                 style={{ width: `${profile.completion.percentage}%` }}
               />
             </div>
             {profile.completion.missingSections.length > 0 && (
-              <ul className="space-y-1.5 text-xs text-slate-600">
+              <ul className="space-y-1.5 text-xs text-[#64746C]">
                 {profile.completion.missingSections.map((m) => (
                   <li key={m} className="flex items-center gap-1.5 text-amber-700">
                     <AlertCircle className="w-3.5 h-3.5 shrink-0" />
@@ -527,24 +578,24 @@ export function CandidateProfilePage() {
             )}
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-3">
+          <div className="bg-white rounded-2xl border border-[#DDE7E1] shadow-sm p-6 space-y-3">
             <div className="flex items-center gap-2">
-              <FileText className="w-4 h-4 text-[#4F46E5]" />
-              <h2 className="text-base font-semibold text-[#111827]">Active Resume</h2>
+              <FileText className="w-4 h-4 text-[#075E46]" />
+              <h2 className="text-base font-semibold text-[#172B24] font-['Manrope']">Active Resume</h2>
             </div>
             {activeResume ? (
-              <div className="text-sm space-y-1">
-                <p className="font-medium text-[#111827] truncate">{activeResume.originalFileName}</p>
-                <p className="text-xs text-slate-500">
-                  {(activeResume.fileSize / 1024).toFixed(1)} KB · {activeResume.parsingStatus}
+              <div className="text-sm space-y-1 rounded-xl bg-[#F5F8F6] p-3 border border-[#DDE7E1]">
+                <p className="font-medium text-[#172B24] truncate">{activeResume.originalFileName}</p>
+                <p className="text-xs text-[#64746C]">
+                  {(activeResume.fileSize / 1024).toFixed(1)} KB · AI: {activeResume.parsingStatus}
                 </p>
               </div>
             ) : (
-              <p className="text-sm text-slate-500">No active resume uploaded.</p>
+              <p className="text-sm text-[#64746C]">No active resume uploaded.</p>
             )}
             <Link
               to="/candidate/resumes"
-              className="block text-center w-full py-2 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-sm font-medium text-[#111827]"
+              className="block text-center w-full py-2.5 px-3 rounded-xl border border-[#DDE7E1] bg-white hover:bg-[#E8F4EE] hover:border-[#075E46]/30 hover:text-[#075E46] text-sm font-medium text-[#172B24] transition-colors"
             >
               Manage Resumes
             </Link>
@@ -596,33 +647,22 @@ export function CandidateProfilePage() {
         />
       )}
 
-      {deleteTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-lg max-w-md w-full p-6 space-y-4">
-            <h3 className="text-base font-semibold text-[#111827]">Confirm Delete</h3>
-            <p className="text-sm text-slate-600">
-              Delete <strong>{deleteTarget.label}</strong>? This action cannot be undone.
-            </p>
-            <div className="flex justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={() => setDeleteTarget(null)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium hover:bg-slate-50 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={deleteItemMutation.isPending}
-                onClick={() => deleteItemMutation.mutate(deleteTarget)}
-                className="px-4 py-2 rounded-xl bg-[#DC2626] text-white text-sm font-medium hover:bg-red-700 cursor-pointer"
-              >
-                {deleteItemMutation.isPending ? 'Deleting...' : 'Delete'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmationDialog
+        open={Boolean(deleteTarget)}
+        title="Confirm Delete"
+        description={
+          deleteTarget
+            ? `Are you sure you want to delete "${deleteTarget.label}"? This action cannot be undone.`
+            : ''
+        }
+        confirmLabel="Delete"
+        variant="danger"
+        isPending={deleteItemMutation.isPending}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) deleteItemMutation.mutate(deleteTarget);
+        }}
+      />
     </div>
   );
 }
@@ -661,22 +701,24 @@ function SectionCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Icon className="w-4 h-4 text-[#4F46E5]" />
-          <h2 className="text-base font-semibold text-[#111827]">{title}</h2>
+    <div className="bg-white rounded-2xl border border-[#DDE7E1] shadow-sm p-6 space-y-4">
+      <div className="flex items-center justify-between border-b border-[#DDE7E1] pb-3.5">
+        <div className="flex items-center gap-2.5">
+          <div className="h-8 w-8 rounded-lg bg-[#E8F4EE] text-[#075E46] flex items-center justify-center">
+            <Icon className="w-4 h-4" />
+          </div>
+          <h2 className="text-base font-semibold text-[#172B24] font-['Manrope']">{title}</h2>
         </div>
         <button
           type="button"
           onClick={onAdd}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-medium cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#075E46]/30 bg-[#E8F4EE]/60 hover:bg-[#075E46] text-[#075E46] hover:text-white text-xs font-medium transition-colors cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" />
           Add
         </button>
       </div>
-      {isEmpty ? <p className="text-sm text-slate-500">{emptyText}</p> : <div className="space-y-3">{children}</div>}
+      {isEmpty ? <p className="text-sm text-[#64746C]">{emptyText}</p> : <div className="space-y-3">{children}</div>}
     </div>
   );
 }
@@ -697,18 +739,18 @@ function ItemRow({
   onDelete: () => void;
 }) {
   return (
-    <div className="p-4 rounded-xl border border-slate-200 flex items-start justify-between gap-4">
+    <div className="p-4 rounded-xl border border-[#DDE7E1] bg-[#F5F8F6]/40 hover:bg-[#F5F8F6] transition-colors flex items-start justify-between gap-4">
       <div className="space-y-1 min-w-0">
-        <p className="text-sm font-semibold text-[#111827]">{title}</p>
-        {subtitle && <p className="text-xs text-slate-600">{subtitle}</p>}
-        {meta && <p className="text-xs text-slate-400">{meta}</p>}
-        {description && <p className="text-xs text-slate-600 pt-1">{description}</p>}
+        <p className="text-sm font-semibold text-[#172B24] font-['Manrope']">{title}</p>
+        {subtitle && <p className="text-xs text-[#172B24]/80 font-medium">{subtitle}</p>}
+        {meta && <p className="text-xs text-[#64746C]">{meta}</p>}
+        {description && <p className="text-xs text-[#64746C] pt-1 leading-relaxed">{description}</p>}
       </div>
       <div className="flex items-center gap-1.5 shrink-0">
         <button
           type="button"
           onClick={onEdit}
-          className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+          className="p-1.5 rounded-lg text-[#64746C] hover:bg-[#E8F4EE] hover:text-[#075E46] transition-colors cursor-pointer"
           aria-label="Edit"
         >
           <Edit2 className="w-4 h-4" />
@@ -716,7 +758,7 @@ function ItemRow({
         <button
           type="button"
           onClick={onDelete}
-          className="p-1.5 rounded-lg text-slate-500 hover:bg-red-50 hover:text-[#DC2626] cursor-pointer"
+          className="p-1.5 rounded-lg text-[#64746C] hover:bg-red-50 hover:text-[#DC2626] transition-colors cursor-pointer"
           aria-label="Delete"
         >
           <Trash2 className="w-4 h-4" />
@@ -1048,11 +1090,15 @@ function ModalShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-lg max-w-lg w-full p-6 space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-base font-semibold text-[#111827]">{title}</h3>
-          <button type="button" onClick={onClose} className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer">
+    <div className="fixed inset-0 z-50 bg-[#102C24]/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl border border-[#DDE7E1] shadow-xl max-w-lg w-full p-6 space-y-4">
+        <div className="flex items-center justify-between border-b border-[#DDE7E1] pb-3">
+          <h3 className="text-base font-semibold text-[#172B24] font-['Manrope']">{title}</h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-[#64746C] hover:text-[#172B24] hover:bg-[#F5F8F6] cursor-pointer"
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -1067,18 +1113,18 @@ function ModalShell({
 
 function ModalActions({ saving, onClose }: { saving: boolean; onClose: () => void }) {
   return (
-    <div className="flex justify-end gap-2.5 pt-2">
+    <div className="flex justify-end gap-2.5 pt-2 border-t border-[#DDE7E1]">
       <button
         type="button"
         onClick={onClose}
-        className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium hover:bg-slate-50 cursor-pointer"
+        className="px-4 py-2 rounded-xl border border-[#DDE7E1] text-sm font-medium text-[#172B24] hover:bg-[#F5F8F6] cursor-pointer"
       >
         Cancel
       </button>
       <button
         type="submit"
         disabled={saving}
-        className="px-4 py-2 rounded-xl bg-[#4F46E5] text-white text-sm font-medium hover:bg-[#4338CA] cursor-pointer disabled:opacity-60"
+        className="px-4 py-2 rounded-xl bg-[#075E46] text-white text-sm font-medium hover:bg-[#0D8A62] transition-colors cursor-pointer disabled:opacity-60"
       >
         {saving ? 'Saving...' : 'Save'}
       </button>

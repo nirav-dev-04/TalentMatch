@@ -2,9 +2,13 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { KeyRound, ShieldCheck, UserCheck } from 'lucide-react';
-import { apiClient } from '../services/api';
+import { AlertCircle, CheckCircle2, KeyRound, Loader2, UserCheck } from 'lucide-react';
+import { apiClient, extractApiErrorMessage } from '../services/api';
 import { useAuth } from '../features/auth/AuthContext';
+import { useToast } from '../components/ui/ToastContext';
+import { PageHeader, SemanticStatusBadge } from '../components/ui/EmeraldPrimitives';
+import { PasswordInput } from '../components/auth/PasswordInput';
+import { PasswordStrengthIndicator } from '../components/auth/PasswordStrengthIndicator';
 
 const changePasswordSchema = z
   .object({
@@ -27,6 +31,7 @@ type ChangePasswordForm = z.infer<typeof changePasswordSchema>;
 
 export default function AccountSettingsPage() {
   const { user } = useAuth();
+  const { showToast } = useToast();
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -34,10 +39,13 @@ export default function AccountSettingsPage() {
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<ChangePasswordForm>({
     resolver: zodResolver(changePasswordSchema),
   });
+
+  const newPasswordValue = watch('newPassword') ?? '';
 
   const onSubmit = async (values: ChangePasswordForm) => {
     setStatusMessage(null);
@@ -49,117 +57,129 @@ export default function AccountSettingsPage() {
         confirmNewPassword: values.confirmNewPassword,
       });
       setStatusMessage('Password updated successfully.');
+      showToast('Password updated successfully.', 'success');
       reset();
-    } catch (err: any) {
-      setErrorMessage(err?.response?.data?.detail || 'Failed to update password.');
+    } catch (err) {
+      const msg = extractApiErrorMessage(err, 'Failed to update password.');
+      setErrorMessage(msg);
+      showToast(msg, 'error');
     }
   };
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Account Settings</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Review your account identity and update your password.
-        </p>
-      </div>
+      <PageHeader
+        title="Account Settings"
+        description="Review your authenticated identity and keep your account security up to date."
+      />
 
-      <div className="rounded-xl border border-slate-200 bg-white p-6">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+      {/* Identity Card */}
+      <div className="rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-sm space-y-5">
+        <div className="flex items-center gap-3 border-b border-[#DDE7E1] pb-4">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E8F4EE] text-[#075E46]">
             <UserCheck className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-base font-semibold text-slate-900">Account Identity</h2>
-            <p className="text-xs text-slate-500">Authenticated user details</p>
+            <h2 className="text-base font-semibold text-[#172B24] font-['Manrope']">
+              Account Identity
+            </h2>
+            <p className="text-xs text-[#64746C]">Authenticated TalentMatch profile details</p>
           </div>
         </div>
 
-        <dl className="mt-4 grid gap-4 sm:grid-cols-3">
-          <div>
-            <dt className="text-xs font-medium text-slate-500">Full Name</dt>
-            <dd className="mt-1 text-sm font-medium text-slate-900">{user?.fullName}</dd>
+        <dl className="grid gap-4 sm:grid-cols-3">
+          <div className="rounded-xl bg-[#F5F8F6] p-3.5 border border-[#DDE7E1]">
+            <dt className="text-xs font-medium text-[#64746C]">Full Name</dt>
+            <dd className="mt-1 text-sm font-semibold text-[#172B24] font-['Manrope']">
+              {user?.fullName || '—'}
+            </dd>
           </div>
-          <div>
-            <dt className="text-xs font-medium text-slate-500">Email</dt>
-            <dd className="mt-1 text-sm font-medium text-slate-900">{user?.email}</dd>
+          <div className="rounded-xl bg-[#F5F8F6] p-3.5 border border-[#DDE7E1]">
+            <dt className="text-xs font-medium text-[#64746C]">Email Address</dt>
+            <dd className="mt-1 text-sm font-medium text-[#172B24] truncate">
+              {user?.email || '—'}
+            </dd>
           </div>
-          <div>
-            <dt className="text-xs font-medium text-slate-500">Role</dt>
-            <dd className="mt-1 inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              {user?.role}
+          <div className="rounded-xl bg-[#F5F8F6] p-3.5 border border-[#DDE7E1]">
+            <dt className="text-xs font-medium text-[#64746C]">Workspace Role</dt>
+            <dd className="mt-1.5">
+              <SemanticStatusBadge status={user?.role ?? 'User'} />
             </dd>
           </div>
         </dl>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-6">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+      {/* Change Password Card */}
+      <div className="rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-sm space-y-5">
+        <div className="flex items-center gap-3 border-b border-[#DDE7E1] pb-4">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E8F4EE] text-[#075E46]">
             <KeyRound className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-base font-semibold text-slate-900">Change Password</h2>
-            <p className="text-xs text-slate-500">Use a strong password you do not reuse elsewhere.</p>
+            <h2 className="text-base font-semibold text-[#172B24] font-['Manrope']">
+              Change Password
+            </h2>
+            <p className="text-xs text-[#64746C]">
+              Use a strong, unique password that you do not reuse on other services.
+            </p>
           </div>
         </div>
 
         {statusMessage && (
-          <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
-            {statusMessage}
+          <div className="rounded-xl border border-emerald-200 bg-[#E8F4EE] p-3.5 text-sm text-[#075E46] flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{statusMessage}</span>
           </div>
         )}
         {errorMessage && (
-          <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-            {errorMessage}
+          <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-[#DC2626] flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{errorMessage}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit(onSubmit)} className="mt-5 space-y-4">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Current Password</label>
-            <input
-              type="password"
-              {...register('currentPassword')}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-            {errors.currentPassword && (
-              <p className="mt-1 text-xs text-red-600">{errors.currentPassword.message}</p>
-            )}
-          </div>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <PasswordInput
+            id="currentPassword"
+            label="Current Password"
+            placeholder="Enter your current password"
+            autoComplete="current-password"
+            error={errors.currentPassword?.message}
+            {...register('currentPassword')}
+          />
 
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">New Password</label>
-            <input
-              type="password"
-              {...register('newPassword')}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-            {errors.newPassword && (
-              <p className="mt-1 text-xs text-red-600">{errors.newPassword.message}</p>
-            )}
-          </div>
+          <PasswordInput
+            id="newPassword"
+            label="New Password"
+            placeholder="Create a strong new password"
+            autoComplete="new-password"
+            error={errors.newPassword?.message}
+            {...register('newPassword')}
+          />
 
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Confirm New Password</label>
-            <input
-              type="password"
-              {...register('confirmNewPassword')}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-            {errors.confirmNewPassword && (
-              <p className="mt-1 text-xs text-red-600">{errors.confirmNewPassword.message}</p>
-            )}
-          </div>
+          {newPasswordValue.length > 0 && (
+            <PasswordStrengthIndicator password={newPasswordValue} />
+          )}
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
-          >
-            {isSubmitting ? 'Updating...' : 'Update Password'}
-          </button>
+          <PasswordInput
+            id="confirmNewPassword"
+            label="Confirm New Password"
+            placeholder="Re-enter your new password"
+            autoComplete="new-password"
+            error={errors.confirmNewPassword?.message}
+            {...register('confirmNewPassword')}
+          />
+
+          <div className="pt-2">
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#075E46] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#0D8A62] transition-colors cursor-pointer disabled:opacity-60"
+            >
+              {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+              {isSubmitting ? 'Updating Password...' : 'Update Password'}
+            </button>
+          </div>
         </form>
       </div>
     </div>

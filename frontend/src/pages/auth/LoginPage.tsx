@@ -1,9 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, Loader2, Lock, Mail, Sparkles } from 'lucide-react';
+import { Loader2, Mail } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
+import { AuthErrorMessage } from '../../components/auth/AuthErrorMessage';
+import { AuthLayout } from '../../components/auth/AuthLayout';
+import { PasswordInput } from '../../components/auth/PasswordInput';
+import { TalentMatchLogo } from '../../components/TalentMatchLogo';
 import { getDashboardPathForRole, useAuth } from '../../features/auth/AuthContext';
 import { extractApiErrorMessage } from '../../services/api';
 
@@ -17,6 +22,7 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const prefersReducedMotion = useReducedMotion();
   const [apiError, setApiError] = useState<string | null>(null);
 
   const {
@@ -42,89 +48,84 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-sm p-8 space-y-6">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-[#4F46E5] text-white flex items-center justify-center">
-            <Sparkles className="w-5 h-5" />
+    <AuthLayout visualMode="login">
+      <div className="space-y-6">
+        <div className="space-y-2">
+          <div className="hidden lg:block pb-2">
+            <TalentMatchLogo variant="light" size="sm" />
           </div>
-          <div>
-            <h1 className="text-xl font-semibold text-[#111827]">Sign in to TalentMatch</h1>
-            <p className="text-sm text-slate-500">AI-Powered Recruitment &amp; ATS</p>
-          </div>
+          <h1 className="font-heading text-2xl font-extrabold tracking-tight text-[#172B24] sm:text-3xl">
+            Welcome back
+          </h1>
+          <p className="text-sm text-[#64746C]">
+            Sign in to continue to your TalentMatch workspace.
+          </p>
         </div>
 
-        {apiError && (
-          <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-[#DC2626]">
-            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-            <span>{apiError}</span>
-          </div>
-        )}
+        <AuthErrorMessage message={apiError} />
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           <div className="space-y-1.5">
-            <label htmlFor="email" className="block text-sm font-medium text-[#111827]">
+            <label htmlFor="email" className="block text-sm font-medium text-[#172B24]">
               Email address
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64746C]" />
               <input
                 id="email"
                 type="email"
                 autoComplete="email"
                 placeholder="you@example.com"
                 {...register('email')}
-                className="w-full pl-10 pr-3 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 focus:border-[#4F46E5]"
+                className={`h-12 w-full rounded-xl border border-[#DDE7E1] bg-white pl-10 pr-3.5 text-sm text-[#172B24] placeholder:text-[#64746C]/70 transition-colors focus:border-[#075E46] focus:outline-none focus:ring-2 focus:ring-[#075E46]/20 ${
+                  errors.email ? 'border-red-300 focus:border-red-500 focus:ring-red-200' : ''
+                }`}
               />
             </div>
-            {errors.email && (
-              <p className="text-xs text-[#DC2626]">{errors.email.message}</p>
-            )}
+            {errors.email && <p className="text-xs text-[#DC2626]">{errors.email.message}</p>}
           </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="password" className="block text-sm font-medium text-[#111827]">
-              Password
-            </label>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                id="password"
-                type="password"
-                autoComplete="current-password"
-                placeholder="••••••••"
-                {...register('password')}
-                className="w-full pl-10 pr-3 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 focus:border-[#4F46E5]"
-              />
-            </div>
-            {errors.password && (
-              <p className="text-xs text-[#DC2626]">{errors.password.message}</p>
-            )}
-          </div>
+          <PasswordInput
+            id="password"
+            label="Password"
+            autoComplete="current-password"
+            placeholder="Enter your password"
+            error={errors.password?.message}
+            rightLabelSlot={
+              <Link
+                to="/forgot-password"
+                className="text-xs font-semibold text-[#075E46] hover:text-[#0D8A62] hover:underline"
+              >
+                Forgot password?
+              </Link>
+            }
+            {...register('password')}
+          />
 
-          <button
+          <motion.button
             type="submit"
             disabled={isSubmitting}
-            className="w-full py-2.5 px-4 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-sm font-medium transition-colors disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
+            whileTap={prefersReducedMotion ? undefined : { scale: 0.99 }}
+            className="mt-2 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#075E46] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#0D8A62] disabled:opacity-60 cursor-pointer"
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" />
                 Signing in...
               </>
             ) : (
-              'Sign in'
+              'Sign In'
             )}
-          </button>
+          </motion.button>
         </form>
 
-        <p className="text-center text-sm text-slate-600">
+        <p className="text-center text-sm text-[#64746C]">
           Don&apos;t have an account?{' '}
-          <Link to="/register" className="font-medium text-[#4F46E5] hover:underline">
+          <Link to="/register" className="font-semibold text-[#075E46] hover:underline">
             Create an account
           </Link>
         </p>
       </div>
-    </div>
+    </AuthLayout>
   );
 }

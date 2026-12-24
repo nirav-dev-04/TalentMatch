@@ -1,10 +1,16 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { ToastProvider } from './components/ui/ToastContext';
 import { AuthProvider } from './features/auth/AuthContext';
 import { CandidateLayout } from './layouts/CandidateLayout';
+import { PublicLayout } from './layouts/PublicLayout';
 import { RecruiterLayout } from './layouts/RecruiterLayout';
+import { HomePage } from './pages/HomePage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { CandidateApplicationDetailsPage } from './pages/candidate/CandidateApplicationDetailsPage';
 import { CandidateApplicationsPage } from './pages/candidate/CandidateApplicationsPage';
 import { CandidateDashboardPage } from './pages/candidate/CandidateDashboardPage';
@@ -45,15 +51,20 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <BrowserRouter>
+        <ToastProvider>
+          <BrowserRouter>
           <Routes>
-            <Route path="/" element={<Navigate to="/jobs" replace />} />
-            <Route path="/jobs" element={<JobSearchPage isPublic />} />
-            <Route path="/jobs/:id" element={<JobDetailsPage isPublic />} />
+            <Route element={<PublicLayout />}>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/jobs" element={<JobSearchPage isPublic />} />
+              <Route path="/jobs/:id" element={<JobDetailsPage isPublic />} />
+            </Route>
 
             <Route element={<PublicOnlyRoute />}>
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
             </Route>
 
             <Route element={<ProtectedRoute />}>
@@ -113,9 +124,10 @@ export function App() {
               </Route>
             </Route>
 
-            <Route path="*" element={<Navigate to="/jobs" replace />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </BrowserRouter>
+        </ToastProvider>
       </AuthProvider>
     </QueryClientProvider>
   );
