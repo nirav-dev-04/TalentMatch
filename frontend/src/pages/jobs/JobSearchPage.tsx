@@ -99,7 +99,7 @@ export function JobSearchPage({ isPublic = false }: { isPublic?: boolean }) {
 
   const filterForm = (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="hidden lg:flex items-center justify-between">
         <h2 className="font-heading text-sm font-bold text-[#172B24]">Filters</h2>
         {activeChips.length > 0 && (
           <button
@@ -230,7 +230,7 @@ export function JobSearchPage({ isPublic = false }: { isPublic?: boolean }) {
               </p>
             </div>
             {!isLoading && data && (
-              <div className="rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-right">
+              <div className="rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-center sm:text-right">
                 <span className="block font-heading text-xl font-extrabold text-white tabular-nums">
                   {data.totalCount}
                 </span>
@@ -249,7 +249,7 @@ export function JobSearchPage({ isPublic = false }: { isPublic?: boolean }) {
                 type="text"
                 value={q}
                 onChange={(e) => { setQ(e.target.value); setPage(1); }}
-                placeholder="Job title, company, or keywords..."
+                placeholder="Job title or keywords..."
                 className="h-11 w-full rounded-xl bg-transparent pl-10 pr-3.5 text-sm text-[#172B24] placeholder:text-[#64746C] focus:outline-none"
               />
             </div>
