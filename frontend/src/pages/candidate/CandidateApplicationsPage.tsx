@@ -80,40 +80,76 @@ export function CandidateApplicationsPage() {
         </div>
       )}
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-[#DDE7E1] bg-white p-4 sm:flex-row">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64746C]" />
-          <input
-            type="text"
-            value={search}
+      <div className="space-y-3 rounded-2xl border border-[#DDE7E1] bg-white p-4">
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64746C]" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search by job title or company..."
+              className="h-11 w-full rounded-xl border border-[#DDE7E1] pl-10 pr-3.5 text-sm focus:border-[#075E46] focus:outline-none"
+            />
+          </div>
+          <select
+            value={status}
             onChange={(e) => {
-              setSearch(e.target.value);
+              setStatus(e.target.value as ApplicationStatus | '');
               setPage(1);
             }}
-            placeholder="Search by job title or company..."
-            className="h-11 w-full rounded-xl border border-[#DDE7E1] pl-10 pr-3.5 text-sm focus:border-[#075E46] focus:outline-none"
-          />
+            aria-label="Filter by status"
+            className="h-11 rounded-xl border border-[#DDE7E1] bg-white px-3.5 text-sm focus:border-[#075E46] focus:outline-none"
+          >
+            <option value="">All Statuses</option>
+            <option value="Applied">Applied</option>
+            <option value="UnderReview">Under Review</option>
+            <option value="Shortlisted">Shortlisted</option>
+            <option value="InterviewScheduled">Interview Scheduled</option>
+            <option value="InterviewCompleted">Interview Completed</option>
+            <option value="OfferIssued">Offer Issued</option>
+            <option value="Hired">Hired</option>
+            <option value="Rejected">Rejected</option>
+            <option value="Withdrawn">Withdrawn</option>
+          </select>
         </div>
-        <select
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value as ApplicationStatus | '');
-            setPage(1);
-          }}
-          aria-label="Filter by status"
-          className="h-11 rounded-xl border border-[#DDE7E1] bg-white px-3.5 text-sm focus:border-[#075E46] focus:outline-none"
-        >
-          <option value="">All Statuses</option>
-          <option value="Applied">Applied</option>
-          <option value="UnderReview">Under Review</option>
-          <option value="Shortlisted">Shortlisted</option>
-          <option value="InterviewScheduled">Interview Scheduled</option>
-          <option value="InterviewCompleted">Interview Completed</option>
-          <option value="OfferIssued">Offer Issued</option>
-          <option value="Hired">Hired</option>
-          <option value="Rejected">Rejected</option>
-          <option value="Withdrawn">Withdrawn</option>
-        </select>
+
+        {/* Quick Status Filter Pills */}
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              { label: 'All', value: '' },
+              { label: 'Applied', value: 'Applied' },
+              { label: 'Under Review', value: 'UnderReview' },
+              { label: 'Shortlisted', value: 'Shortlisted' },
+              { label: 'Interviewing', value: 'InterviewScheduled' },
+              { label: 'Offer Issued', value: 'OfferIssued' },
+              { label: 'Withdrawn', value: 'Withdrawn' },
+            ] as { label: string; value: ApplicationStatus | '' }[]
+          ).map((pill) => {
+            const active = status === pill.value;
+            return (
+              <button
+                key={pill.label}
+                type="button"
+                onClick={() => {
+                  setStatus(pill.value);
+                  setPage(1);
+                }}
+                className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? 'border-[#075E46] bg-[#075E46] text-white'
+                    : 'border-[#DDE7E1] bg-[#F5F8F6] text-[#64746C] hover:border-[#075E46] hover:text-[#172B24]'
+                }`}
+              >
+                {pill.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {isLoading ? (

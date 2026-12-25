@@ -117,51 +117,66 @@ export function CandidateDashboardPage() {
 
   return (
     <div className="space-y-7">
-      {/* 1. Welcome Banner */}
+      {/* 1. Career Command Center Banner */}
       <motion.section
         initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        className="relative overflow-hidden rounded-3xl border border-[#DDE7E1] bg-white p-6 sm:p-8"
+        className="relative overflow-hidden rounded-2xl border border-[#102C24] bg-[#102C24] p-6 text-white shadow-sm sm:p-8"
       >
-        <div className="grid items-center gap-6 lg:grid-cols-12">
-          <div className="space-y-4 lg:col-span-7">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E8F4EE] px-3 py-1 text-xs font-semibold text-[#075E46]">
-              <Sparkles className="h-3.5 w-3.5 text-[#0D8A62]" />
+        <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-[#0D8A62]/20 blur-3xl" />
+        <div className="relative grid items-center gap-6 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-8">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-[#D2AF70]">
+              <Sparkles className="h-3.5 w-3.5" />
               Career Command Center
             </span>
-            <h1 className="font-heading text-2xl font-extrabold tracking-tight text-[#172B24] sm:text-3xl">
+            <h1 className="font-heading text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
               Welcome back, {user?.fullName ?? profile.fullName}
             </h1>
-            <p className="max-w-xl text-sm leading-relaxed text-[#64746C]">
+            <p className="max-w-xl text-sm leading-relaxed text-slate-300">
               {profile.professionalHeadline ||
                 'Complete your profile and upload a PDF resume to unlock AI-assisted extraction and job compatibility insights.'}
             </p>
             <div className="flex flex-wrap gap-3 pt-1">
               <Link
                 to="/candidate/jobs"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#075E46] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0D8A62]"
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-[#075E46] transition-colors hover:bg-[#E8F4EE]"
               >
                 <Search className="h-4 w-4" />
                 Find Jobs
               </Link>
               <Link
                 to="/candidate/matches"
-                className="inline-flex items-center gap-2 rounded-xl border border-[#DDE7E1] bg-white px-5 py-2.5 text-sm font-semibold text-[#172B24] transition-colors hover:bg-[#E8F4EE] hover:text-[#075E46]"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/20"
               >
-                <Sparkles className="h-4 w-4 text-[#0D8A62]" />
+                <Sparkles className="h-4 w-4 text-[#D2AF70]" />
                 View AI Matches
               </Link>
             </div>
           </div>
 
-          <div className="hidden lg:block lg:col-span-5">
-            <div className="overflow-hidden rounded-2xl border border-[#DDE7E1] bg-[#E8F4EE]">
-              <img
-                src="/images/candidate-workspace.jpg"
-                alt="Candidate career workspace"
-                className="aspect-[16/10] w-full object-cover"
-              />
+          <div className="lg:col-span-4">
+            <div className="rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur-sm">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#D2AF70]">
+                    Profile Strength
+                  </p>
+                  <p className="mt-1 font-heading text-2xl font-extrabold text-white tabular-nums">
+                    {profile.completion.percentage}%
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-300">
+                    {profile.completion.completedSections.length} of 6 sections ready
+                  </p>
+                </div>
+                <Link
+                  to="/candidate/profile"
+                  className="rounded-xl bg-[#0D8A62] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#075E46]"
+                >
+                  {profile.completion.percentage < 100 ? 'Complete' : 'Edit Profile'}
+                </Link>
+              </div>
             </div>
           </div>
         </div>

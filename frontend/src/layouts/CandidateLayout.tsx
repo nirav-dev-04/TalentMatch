@@ -276,6 +276,13 @@ export function CandidateLayout() {
           </div>
 
           <div className="flex items-center gap-2.5">
+            <Link
+              to="/candidate/jobs"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-[#DDE7E1] bg-[#F5F8F6] px-3 py-1.5 text-xs font-semibold text-[#075E46] transition-colors hover:bg-[#E8F4EE]"
+            >
+              <Search className="h-3.5 w-3.5" />
+              Find Jobs
+            </Link>
             <NotificationBell />
 
             {/* Account Dropdown */}
