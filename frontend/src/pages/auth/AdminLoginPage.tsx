@@ -78,15 +78,21 @@ export function AdminLoginPage() {
           </span>
         </div>
 
-        <div className="rounded-2xl border border-[#DDE7E1] bg-white p-7 sm:p-8 text-[#172B24] shadow-xl space-y-5">
-          <div className="space-y-1.5">
-            <h1 className="font-heading text-2xl font-extrabold tracking-tight text-[#172B24]">
-              Administrator Sign In
-            </h1>
-            <p className="text-sm text-[#64746C]">
-              Sign in with your authorized administrator credentials to access platform governance.
-            </p>
-          </div>
+        <div className="overflow-hidden rounded-2xl border border-[#DDE7E1] bg-white text-[#172B24] shadow-2xl">
+          <div className="h-1.5 w-full bg-gradient-to-r from-[#075E46] via-[#0D8A62] to-[#D2AF70]" />
+          <div className="p-7 sm:p-8 space-y-5">
+            <div className="space-y-1.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DDE7E1] bg-[#E8F4EE] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#075E46]">
+                <ShieldCheck className="h-3 w-3" />
+                Restricted Governance Access
+              </span>
+              <h1 className="font-heading text-2xl font-extrabold tracking-tight text-[#172B24]">
+                Administrator Sign In
+              </h1>
+              <p className="text-sm text-[#64746C]">
+                Sign in with your authorized administrator credentials to access platform governance.
+              </p>
+            </div>
 
           <AuthErrorMessage message={apiError} />
 
@@ -148,6 +154,7 @@ export function AdminLoginPage() {
             <Link to="/login" className="font-medium hover:text-[#075E46]">
               Candidate / Recruiter Login
             </Link>
+          </div>
           </div>
         </div>
       </motion.div>

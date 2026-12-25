@@ -8,7 +8,6 @@ import { z } from 'zod';
 import { AuthErrorMessage } from '../../components/auth/AuthErrorMessage';
 import { AuthLayout } from '../../components/auth/AuthLayout';
 import { PasswordInput } from '../../components/auth/PasswordInput';
-import { TalentMatchLogo } from '../../components/TalentMatchLogo';
 import {
   getDashboardPathForRole,
   getLoginPathForRole,
@@ -83,12 +82,12 @@ export function LoginPage({ requiredRole = 'Candidate' }: { requiredRole?: 'Cand
     : 'Sign in to manage your profile, resumes, AI matches, and job applications.';
 
   return (
-    <AuthLayout visualMode="login">
+    <AuthLayout visualMode={isRecruiter ? 'login-recruiter' : 'login'}>
       <div className="space-y-6">
         <div className="space-y-2">
-          <div className="hidden lg:block pb-2">
-            <TalentMatchLogo variant="light" size="sm" />
-          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DDE7E1] bg-[#E8F4EE] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#075E46]">
+            {isRecruiter ? 'Recruiter Portal' : 'Candidate Portal'}
+          </span>
           <h1 className="font-heading text-2xl font-extrabold tracking-tight text-[#172B24] sm:text-3xl">
             {heading}
           </h1>

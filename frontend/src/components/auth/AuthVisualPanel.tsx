@@ -2,7 +2,12 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { CheckCircle2, FileSearch, GitCompareArrows, Kanban, ShieldCheck } from 'lucide-react';
 import { TalentMatchLogo } from '../TalentMatchLogo';
 
-export type AuthVisualMode = 'login' | 'register-candidate' | 'register-recruiter' | 'recovery';
+export type AuthVisualMode =
+  | 'login'
+  | 'login-recruiter'
+  | 'register-candidate'
+  | 'register-recruiter'
+  | 'recovery';
 
 interface AuthVisualPanelProps {
   mode: AuthVisualMode;
@@ -13,19 +18,25 @@ export function AuthVisualPanel({ mode }: AuthVisualPanelProps) {
 
   const isRecovery = mode === 'recovery';
   const isLogin = mode === 'login';
-  const isRecruiter = mode === 'register-recruiter';
+  const isRecruiter = mode === 'register-recruiter' || mode === 'login-recruiter';
 
   const heading = isRecovery
     ? 'Protected account recovery.'
+    : mode === 'login-recruiter'
+    ? 'Hire with explainable intelligence.'
     : isLogin
     ? 'Your next opportunity starts here.'
+    : mode === 'register-recruiter'
+    ? 'Build high-performing teams faster.'
     : 'Build your future with TalentMatch.';
 
   const subtitle = isRecovery
     ? 'Time-limited identity reset tokens and session revocation keep your TalentMatch workspace secure.'
+    : isRecruiter
+    ? 'Publish verified roles, review deterministic AI match breakdowns, and run structured multi-round interviews.'
     : isLogin
-    ? 'Discover meaningful careers, connect with the right talent, and manage recruitment with intelligent insights.'
-    : 'Whether you are discovering your next opportunity or building your next great team, TalentMatch brings everything together.';
+    ? 'Discover meaningful careers, connect with verified employers, and track every application transparently.'
+    : 'Create your candidate profile, parse your resume into structured skills, and discover verified roles.';
 
   const imageSrc = isRecovery ? '/images/auth-security.jpg' : '/images/auth-opportunity.jpg';
   const imageAlt = isRecovery
