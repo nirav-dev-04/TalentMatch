@@ -72,60 +72,96 @@ export function RecruiterApplicantsPage() {
       />
 
       {/* Search & Filters */}
-      <div className="rounded-2xl border border-[#DDE7E1] bg-white p-4 shadow-sm flex flex-col gap-3 md:flex-row md:items-center">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64746C]" />
+      <div className="rounded-2xl border border-[#DDE7E1] bg-white p-4 shadow-sm space-y-3">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64746C]" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search candidate, headline, or job..."
+              className="w-full rounded-xl border border-[#DDE7E1] py-2.5 pl-10 pr-3.5 text-sm text-[#172B24] focus:border-[#075E46] focus:outline-none focus:ring-2 focus:ring-[#075E46]/20"
+            />
+          </div>
           <input
             type="text"
-            value={search}
+            value={skill}
             onChange={(e) => {
-              setSearch(e.target.value);
+              setSkill(e.target.value);
               setPage(1);
             }}
-            placeholder="Search candidate, headline, or job..."
-            className="w-full rounded-xl border border-[#DDE7E1] py-2.5 pl-10 pr-3.5 text-sm text-[#172B24] focus:border-[#075E46] focus:outline-none focus:ring-2 focus:ring-[#075E46]/20"
+            placeholder="Filter by skill (e.g., C#, React)"
+            className="rounded-xl border border-[#DDE7E1] px-3.5 py-2.5 text-sm text-[#172B24] focus:border-[#075E46] focus:outline-none"
           />
-        </div>
-        <input
-          type="text"
-          value={skill}
-          onChange={(e) => {
-            setSkill(e.target.value);
-            setPage(1);
-          }}
-          placeholder="Filter by skill (e.g., C#, React)"
-          className="rounded-xl border border-[#DDE7E1] px-3.5 py-2.5 text-sm text-[#172B24] focus:border-[#075E46] focus:outline-none"
-        />
-        <select
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value as ApplicationStatus | '');
-            setPage(1);
-          }}
-          aria-label="Filter by application status"
-          className="rounded-xl border border-[#DDE7E1] bg-white px-3.5 py-2.5 text-sm text-[#172B24] focus:border-[#075E46] focus:outline-none"
-        >
-          <option value="">All Statuses</option>
-          <option value="Applied">Applied</option>
-          <option value="UnderReview">Under Review</option>
-          <option value="Shortlisted">Shortlisted</option>
-          <option value="InterviewScheduled">Interview Scheduled</option>
-          <option value="InterviewCompleted">Interview Completed</option>
-          <option value="OfferIssued">Offer Issued</option>
-          <option value="Hired">Hired</option>
-          <option value="Rejected">Rejected</option>
-          <option value="Withdrawn">Withdrawn</option>
-        </select>
-        {hasFilters && (
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#DDE7E1] bg-[#F5F8F6] px-3.5 py-2.5 text-xs font-semibold text-[#64746C] hover:text-[#172B24] cursor-pointer"
+          <select
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value as ApplicationStatus | '');
+              setPage(1);
+            }}
+            aria-label="Filter by application status"
+            className="rounded-xl border border-[#DDE7E1] bg-white px-3.5 py-2.5 text-sm text-[#172B24] focus:border-[#075E46] focus:outline-none"
           >
-            <X className="h-3.5 w-3.5" />
-            Clear
-          </button>
-        )}
+            <option value="">All Statuses</option>
+            <option value="Applied">Applied</option>
+            <option value="UnderReview">Under Review</option>
+            <option value="Shortlisted">Shortlisted</option>
+            <option value="InterviewScheduled">Interview Scheduled</option>
+            <option value="InterviewCompleted">Interview Completed</option>
+            <option value="OfferIssued">Offer Issued</option>
+            <option value="Hired">Hired</option>
+            <option value="Rejected">Rejected</option>
+            <option value="Withdrawn">Withdrawn</option>
+          </select>
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#DDE7E1] bg-[#F5F8F6] px-3.5 py-2.5 text-xs font-semibold text-[#64746C] hover:text-[#172B24] cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+              Clear
+            </button>
+          )}
+        </div>
+
+        {/* Quick Status Triage Pills */}
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              { label: 'All', value: '' },
+              { label: 'Applied', value: 'Applied' },
+              { label: 'Under Review', value: 'UnderReview' },
+              { label: 'Shortlisted', value: 'Shortlisted' },
+              { label: 'Interviewing', value: 'InterviewScheduled' },
+              { label: 'Offer Issued', value: 'OfferIssued' },
+              { label: 'Hired', value: 'Hired' },
+            ] as { label: string; value: ApplicationStatus | '' }[]
+          ).map((pill) => {
+            const active = status === pill.value;
+            return (
+              <button
+                key={pill.label}
+                type="button"
+                onClick={() => {
+                  setStatus(pill.value);
+                  setPage(1);
+                }}
+                className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? 'border-[#075E46] bg-[#075E46] text-white'
+                    : 'border-[#DDE7E1] bg-[#F5F8F6] text-[#64746C] hover:border-[#075E46] hover:text-[#172B24]'
+                }`}
+              >
+                {pill.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Table / Cards */}

@@ -19,6 +19,7 @@ import {
   CardListSkeleton,
   EmptyState,
   ErrorState,
+  PageHeader,
   ProgressRing,
   SemanticStatusBadge,
   SkillTag,
@@ -94,51 +95,32 @@ export function RecruiterJobMatchingPage() {
         </Link>
       )}
 
-      {/* Compact Illustrated AI Matching Banner */}
-      <div className="overflow-hidden rounded-2xl border border-[#DDE7E1] bg-white shadow-sm">
-        <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
-          <div className="lg:col-span-8 p-6 space-y-2">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#E8F4EE] px-3 py-1 text-xs font-semibold text-[#075E46]">
-              <Sparkles className="h-3.5 w-3.5" /> Deterministic Intelligence
-            </div>
-            <h1 className="font-heading text-2xl font-extrabold text-[#172B24]">
-              AI Candidate Matching
-            </h1>
-            <p className="text-sm text-[#64746C] max-w-2xl">
-              Evaluate applicants transparently across required skills, relevant experience, project evidence, and preferred skills. Scores assist human review and never auto-reject.
-            </p>
-            {selectedJobId && (
-              <div className="pt-2">
-                <button
-                  type="button"
-                  disabled={runMutation.isPending || isBulkRunning}
-                  onClick={() => runMutation.mutate()}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#075E46] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0D8A62] disabled:opacity-60 cursor-pointer"
-                >
-                  {runMutation.isPending || isBulkRunning ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Play className="h-4 w-4" />
-                  )}
-                  {runMutation.isPending
-                    ? 'Queueing...'
-                    : isBulkRunning
-                      ? 'Matching Running...'
-                      : 'Run Matching'}
-                </button>
-              </div>
-            )}
-          </div>
-          <div className="hidden lg:block lg:col-span-4 h-full min-h-[168px] relative bg-[#102C24]">
-            <img
-              src="/images/auth-opportunity.jpg"
-              alt="Abstract AI candidate and job matching composition"
-              className="h-full w-full object-cover opacity-90"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-white via-white/20 to-transparent" />
-          </div>
-        </div>
-      </div>
+      {/* Compact Operational Header */}
+      <PageHeader
+        title="AI Candidate Matching"
+        description="Evaluate applicants transparently across required skills, relevant experience, project evidence, and preferred skills. Scores assist human review and never auto-reject."
+        actions={
+          selectedJobId ? (
+            <button
+              type="button"
+              disabled={runMutation.isPending || isBulkRunning}
+              onClick={() => runMutation.mutate()}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#075E46] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0D8A62] disabled:opacity-60 cursor-pointer"
+            >
+              {runMutation.isPending || isBulkRunning ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Play className="h-4 w-4" />
+              )}
+              {runMutation.isPending
+                ? 'Queueing...'
+                : isBulkRunning
+                  ? 'Matching Running...'
+                  : 'Run Matching'}
+            </button>
+          ) : undefined
+        }
+      />
 
       {/* Job Selector & Scoring Configuration */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
