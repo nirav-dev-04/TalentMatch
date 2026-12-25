@@ -9,7 +9,7 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'motion/react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { isValidUserRole, useAuth } from '../features/auth/AuthContext';
 import { TalentMatchLogo } from './TalentMatchLogo';
@@ -32,8 +32,14 @@ export function PublicHeader() {
   const { user, isAuthenticated, isInitializing, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [adminMenuOpen, setAdminMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const { scrollY } = useScroll();
   const location = useLocation();
   const navigate = useNavigate();
+
+  useMotionValueEvent(scrollY, 'change', (latest) => {
+    setScrolled(latest > 12);
+  });
 
   const handleNavClick = (item: NavItem) => {
     setMobileOpen(false);
@@ -193,7 +199,13 @@ export function PublicHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#DDE7E1] bg-white/95 backdrop-blur-sm">
+    <header
+      className={`sticky top-0 z-40 border-b transition-all duration-200 ${
+        scrolled
+          ? 'border-[#DDE7E1] bg-white/95 shadow-sm backdrop-blur-md'
+          : 'border-[#DDE7E1]/80 bg-white/90 backdrop-blur-sm'
+      }`}
+    >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link
           to="/"
@@ -204,14 +216,14 @@ export function PublicHeader() {
         </Link>
 
         {/* Desktop Navigation */}
-        <nav aria-label="Primary" className="hidden items-center gap-7 md:flex">
+        <nav aria-label="Primary" className="hidden items-center gap-7 lg:flex">
           {navItems.map((item) =>
             item.hash ? (
               <button
                 key={item.label}
                 type="button"
                 onClick={() => handleNavClick(item)}
-                className="group relative py-1 text-sm font-medium text-[#64746C] transition-colors hover:text-[#172B24] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#075E46] rounded"
+                className="group relative whitespace-nowrap py-1 text-sm font-medium text-[#64746C] transition-colors hover:text-[#172B24] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#075E46] rounded"
               >
                 <span>{item.label}</span>
                 <span className="absolute bottom-0 left-0 h-0.5 w-0 bg-[#075E46] transition-all duration-200 group-hover:w-full" />
@@ -222,7 +234,7 @@ export function PublicHeader() {
                 to={item.to}
                 end={item.to === '/'}
                 className={({ isActive }) =>
-                  `group relative py-1 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#075E46] rounded ${
+                  `group relative whitespace-nowrap py-1 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#075E46] rounded ${
                     isActive ? 'text-[#075E46]' : 'text-[#64746C] hover:text-[#172B24]'
                   }`
                 }
@@ -243,7 +255,7 @@ export function PublicHeader() {
         </nav>
 
         {/* Desktop Actions */}
-        <div className="hidden md:flex items-center">{renderAuthActions(false)}</div>
+        <div className="hidden lg:flex items-center">{renderAuthActions(false)}</div>
 
         {/* Mobile Menu Button */}
         <button
@@ -251,7 +263,7 @@ export function PublicHeader() {
           onClick={() => setMobileOpen((prev) => !prev)}
           aria-expanded={mobileOpen}
           aria-label="Toggle navigation menu"
-          className="inline-flex items-center justify-center rounded-lg border border-[#DDE7E1] p-2 text-[#172B24] hover:bg-[#F5F8F6] md:hidden"
+          className="inline-flex items-center justify-center rounded-lg border border-[#DDE7E1] p-2 text-[#172B24] hover:bg-[#F5F8F6] lg:hidden"
         >
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>

@@ -7,6 +7,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
+import { MOTION_EASE } from '../../lib/motionVariants';
+import { AnimatedCounter } from '../motion/AnimatedCounter';
 
 export function FeatureShowcaseBento() {
   const prefersReducedMotion = useReducedMotion();
@@ -95,10 +97,18 @@ export function FeatureShowcaseBento() {
             <div className="mt-5 rounded-xl bg-white/10 p-4">
               <div className="flex items-baseline justify-between">
                 <span className="text-xs text-slate-200">Overall Compatibility</span>
-                <span className="font-heading text-2xl font-extrabold text-[#D2AF70]">84%</span>
+                <span className="font-heading text-2xl font-extrabold text-[#D2AF70] tabular-nums">
+                  <AnimatedCounter value={84} />%
+                </span>
               </div>
               <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-white/15">
-                <div className="h-full w-[84%] rounded-full bg-[#0D8A62]" />
+                <motion.div
+                  initial={prefersReducedMotion ? { width: '84%' } : { width: '0%' }}
+                  whileInView={{ width: '84%' }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.7, ease: MOTION_EASE }}
+                  className="h-full rounded-full bg-[#0D8A62]"
+                />
               </div>
               <p className="mt-2 text-[11px] text-slate-300">
                 Matched: C#, ASP.NET Core, SQL · Unconfirmed: Redis
