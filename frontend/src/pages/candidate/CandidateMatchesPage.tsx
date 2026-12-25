@@ -91,6 +91,22 @@ export function CandidateMatchesPage() {
         }
       />
 
+      {/* Deterministic Scoring Legend Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DDE7E1] bg-[#F5F8F6] px-4 py-3 text-xs text-[#64746C]">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold text-[#172B24]">Scoring Weights:</span>
+          <span className="rounded-md bg-white px-2 py-0.5 border border-[#DDE7E1]">Required Skills 60%</span>
+          <span className="rounded-md bg-white px-2 py-0.5 border border-[#DDE7E1]">Experience 15%</span>
+          <span className="rounded-md bg-white px-2 py-0.5 border border-[#DDE7E1]">Projects 15%</span>
+          <span className="rounded-md bg-white px-2 py-0.5 border border-[#DDE7E1]">Preferred Skills 10%</span>
+        </div>
+        {data && (
+          <span className="font-medium text-[#075E46] tabular-nums">
+            {data.totalCount} matched role{data.totalCount === 1 ? '' : 's'} evaluated
+          </span>
+        )}
+      </div>
+
       {/* Filters */}
       <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#DDE7E1] bg-white p-4 sm:grid-cols-3">
         <input

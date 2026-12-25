@@ -246,12 +246,37 @@ export function CandidateProfilePage() {
         </div>
       </div>
 
+      {/* Quick Section Jump Bar */}
+      <nav
+        aria-label="Profile sections"
+        className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#DDE7E1] bg-white px-4 py-2.5 text-xs"
+      >
+        <span className="font-semibold text-[#64746C] mr-1">Jump to:</span>
+        {[
+          { label: 'Personal & Preferences', id: 'profile-overview' },
+          { label: `Skills (${profile.skills.length})`, id: 'profile-skills' },
+          { label: `Experience (${profile.experiences.length})`, id: 'profile-experience' },
+          { label: `Education (${profile.educations.length})`, id: 'profile-education' },
+          { label: `Projects (${profile.projects.length})`, id: 'profile-projects' },
+          { label: `Certifications (${profile.certifications.length})`, id: 'profile-certifications' },
+        ].map((item) => (
+          <a
+            key={item.id}
+            href={`#${item.id}`}
+            className="rounded-lg border border-[#DDE7E1] bg-[#F5F8F6] px-2.5 py-1 font-medium text-[#172B24] transition-colors hover:border-[#075E46] hover:bg-[#E8F4EE] hover:text-[#075E46]"
+          >
+            {item.label}
+          </a>
+        ))}
+      </nav>
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <div className="lg:col-span-2 space-y-6">
           {/* Basic Info, Summary, Links, Preferences */}
           <form
+            id="profile-overview"
             onSubmit={handleSubmit((v) => updateProfileMutation.mutate(v))}
-            className="bg-white rounded-2xl border border-[#DDE7E1] shadow-sm p-6 space-y-5"
+            className="scroll-mt-20 bg-white rounded-2xl border border-[#DDE7E1] shadow-sm p-6 space-y-5"
           >
             <div className="flex items-center justify-between border-b border-[#DDE7E1] pb-4">
               <h2 className="text-base font-semibold text-[#172B24] font-['Manrope']">
@@ -394,7 +419,7 @@ export function CandidateProfilePage() {
           </form>
 
           {/* Technical Skills */}
-          <div className="bg-white rounded-2xl border border-[#DDE7E1] shadow-sm p-6 space-y-4">
+          <div id="profile-skills" className="scroll-mt-20 bg-white rounded-2xl border border-[#DDE7E1] shadow-sm p-6 space-y-4">
             <h2 className="text-base font-semibold text-[#172B24] font-['Manrope']">Technical Skills</h2>
 
             <div className="flex flex-wrap gap-2">
@@ -458,7 +483,8 @@ export function CandidateProfilePage() {
           </div>
 
           {/* Education */}
-          <SectionCard
+          <div id="profile-education" className="scroll-mt-20">
+            <SectionCard
             title="Education"
             icon={GraduationCap}
             onAdd={() => setEduModal({ open: true })}
@@ -478,10 +504,12 @@ export function CandidateProfilePage() {
                 }
               />
             ))}
-          </SectionCard>
+            </SectionCard>
+          </div>
 
           {/* Work Experience */}
-          <SectionCard
+          <div id="profile-experience" className="scroll-mt-20">
+            <SectionCard
             title="Work Experience"
             icon={Briefcase}
             onAdd={() => setExpModal({ open: true })}
@@ -501,10 +529,12 @@ export function CandidateProfilePage() {
                 }
               />
             ))}
-          </SectionCard>
+            </SectionCard>
+          </div>
 
           {/* Projects */}
-          <SectionCard
+          <div id="profile-projects" className="scroll-mt-20">
+            <SectionCard
             title="Projects"
             icon={FolderGit2}
             onAdd={() => setProjModal({ open: true })}
@@ -528,10 +558,12 @@ export function CandidateProfilePage() {
                 }
               />
             ))}
-          </SectionCard>
+            </SectionCard>
+          </div>
 
           {/* Certifications */}
-          <SectionCard
+          <div id="profile-certifications" className="scroll-mt-20">
+            <SectionCard
             title="Certifications"
             icon={Award}
             onAdd={() => setCertModal({ open: true })}
@@ -550,7 +582,8 @@ export function CandidateProfilePage() {
                 }
               />
             ))}
-          </SectionCard>
+            </SectionCard>
+          </div>
         </div>
 
         {/* Secondary Right Column */}
