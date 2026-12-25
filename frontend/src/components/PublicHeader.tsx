@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { LayoutDashboard, Menu, X } from 'lucide-react';
+import { LayoutDashboard, Loader2, Menu, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { getDashboardPathForRole, useAuth } from '../features/auth/AuthContext';
+import { getDashboardPathForRole, isValidUserRole, useAuth } from '../features/auth/AuthContext';
 import { TalentMatchLogo } from './TalentMatchLogo';
 
 interface NavItem {
@@ -20,7 +20,7 @@ const navItems: NavItem[] = [
 ];
 
 export function PublicHeader() {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isInitializing } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -87,7 +87,12 @@ export function PublicHeader() {
 
         {/* Desktop Actions */}
         <div className="hidden items-center gap-3 md:flex">
-          {isAuthenticated && user ? (
+          {isInitializing ? (
+            <span className="inline-flex items-center gap-2 rounded-xl border border-[#DDE7E1] bg-[#F5F8F6] px-4 py-2 text-xs font-medium text-[#64746C]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#075E46]" />
+              Checking session...
+            </span>
+          ) : isAuthenticated && user && isValidUserRole(user.role) ? (
             <Link
               to={getDashboardPathForRole(user.role)}
               className="inline-flex items-center gap-2 rounded-xl bg-[#075E46] px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-[#0D8A62] active:scale-[0.98]"
@@ -164,7 +169,12 @@ export function PublicHeader() {
               )}
 
               <div className="mt-4 flex flex-col gap-2 border-t border-[#DDE7E1] pt-4">
-                {isAuthenticated && user ? (
+                {isInitializing ? (
+                  <span className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#DDE7E1] bg-[#F5F8F6] px-4 py-2.5 text-xs font-medium text-[#64746C]">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#075E46]" />
+                    Checking session...
+                  </span>
+                ) : isAuthenticated && user && isValidUserRole(user.role) ? (
                   <Link
                     to={getDashboardPathForRole(user.role)}
                     onClick={() => setMobileOpen(false)}

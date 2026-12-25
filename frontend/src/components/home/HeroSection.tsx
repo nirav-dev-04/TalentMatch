@@ -71,7 +71,7 @@ export function HeroSection() {
               Find a Job
             </Link>
             <Link
-              to="/register?role=recruiter"
+              to="/recruiter/register"
               className="inline-flex items-center gap-2 rounded-xl border border-[#DDE7E1] bg-white px-6 py-3.5 text-sm font-semibold text-[#172B24] transition-all hover:border-[#075E46] hover:bg-[#E8F4EE]/50 active:scale-[0.98]"
             >
               Start Hiring

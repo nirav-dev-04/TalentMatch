@@ -7,6 +7,8 @@ import { PublicLayout } from './layouts/PublicLayout';
 import { RecruiterLayout } from './layouts/RecruiterLayout';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { UnauthorizedPage } from './pages/UnauthorizedPage';
+import { AdminLoginPage } from './pages/auth/AdminLoginPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
@@ -60,14 +62,21 @@ export function App() {
               <Route path="/jobs/:id" element={<JobDetailsPage isPublic />} />
             </Route>
 
+            <Route path="/unauthorized" element={<UnauthorizedPage />} />
+
             <Route element={<PublicOnlyRoute />}>
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
+              <Route path="/candidate/login" element={<LoginPage requiredRole="Candidate" />} />
+              <Route path="/candidate/register" element={<RegisterPage fixedRole="Candidate" />} />
+              <Route path="/recruiter/login" element={<LoginPage requiredRole="Recruiter" />} />
+              <Route path="/recruiter/register" element={<RegisterPage fixedRole="Recruiter" />} />
+              <Route path="/admin/login" element={<AdminLoginPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
             </Route>
 
-            <Route element={<ProtectedRoute />}>
+            <Route element={<ProtectedRoute allowedRoles={['Candidate']} />}>
               <Route element={<RoleGuard allowedRoles={['Candidate']} />}>
                 <Route path="/candidate" element={<CandidateLayout />}>
                   <Route index element={<Navigate to="/candidate/dashboard" replace />} />
@@ -87,6 +96,9 @@ export function App() {
                 </Route>
               </Route>
 
+            </Route>
+
+            <Route element={<ProtectedRoute allowedRoles={['Recruiter']} />}>
               <Route element={<RoleGuard allowedRoles={['Recruiter']} />}>
                 <Route path="/recruiter" element={<RecruiterLayout />}>
                   <Route index element={<Navigate to="/recruiter/dashboard" replace />} />
@@ -109,6 +121,9 @@ export function App() {
                 </Route>
               </Route>
 
+            </Route>
+
+            <Route element={<ProtectedRoute allowedRoles={['Admin']} />}>
               <Route element={<RoleGuard allowedRoles={['Admin']} />}>
                 <Route path="/admin" element={<AdminLayout />}>
                   <Route index element={<Navigate to="/admin/dashboard" replace />} />

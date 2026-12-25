@@ -65,6 +65,10 @@
 - **Phase 9.6: Complete Admin Portal UI/UX Redesign**
   - Redesigned `AdminLayout.tsx` with a dark forest-green (`#102C24`) collapsible sidebar (`260px` / `76px`), grouped Overview/Management/Trust and Safety/Monitoring navigation, sticky topbar with breadcrumbs, `NotificationBell`, Admin account dropdown (`/admin/settings` added in `App.tsx`), and mobile drawer.
   - Redesigned all 8 Admin pages using the Emerald Enterprise design system (`Manrope` + `Inter`, `motion/react` with `useReducedMotion()`, `EmeraldPrimitives`, Recharts, and `useToast()`): `AdminDashboardPage`, `AdminUsersPage`, `AdminCompaniesPage`, `AdminJobsPage`, `AdminReportsPage`, `AdminAnalyticsPage`, `AdminAiPage` (quota progress indicators + Generative AI vs Deterministic Matching transparency accordion + safe retry), and `AdminAuditLogsPage` (append-only log table + Previous/Updated state drawer).
+- **Authentication, Role-Based Authorization & Routing Correction**
+  - Audited `AuthContext.tsx`, `ProtectedRoute.tsx`, `PublicHeader.tsx`, `api.ts`, and backend `[Authorize(Policy = ...)]` attributes; confirmed no backend or frontend authorization bypass existed (homepage "Go to Dashboard" pointed to `/admin/dashboard` when an active Admin HttpOnly refresh cookie was restored).
+  - Hardened `AuthContext.tsx` (`isInitializing`, `isValidUserRole`, `isPermittedReturnUrl`, safe `default: '/'` in `getDashboardPathForRole`, and `queryClient.clear()` on `logout()`), `ProtectedRoute.tsx` (`AuthLoader` + `/unauthorized` redirect on role mismatch + role-specific login redirects), and `PublicHeader.tsx` (session-initializing state).
+  - Added `/candidate/login`, `/candidate/register`, `/recruiter/login`, `/recruiter/register`, `/admin/login` (`AdminLoginPage.tsx`), and `/unauthorized` (`UnauthorizedPage.tsx`) with strict role verification and immediate logout on role-portal mismatch.
 
 ## Pending Tasks
 - **Phase 10: Testing and Deployment Preparation**

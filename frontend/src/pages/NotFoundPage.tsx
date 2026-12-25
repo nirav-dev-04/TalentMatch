@@ -1,26 +1,57 @@
+import { ArrowLeft, LayoutDashboard, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { TalentMatchLogo } from '../components/TalentMatchLogo';
+import { getDashboardPathForRole, useAuth } from '../features/auth/AuthContext';
 
 export function NotFoundPage() {
+  const { user, isAuthenticated } = useAuth();
+
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F8FAFC] px-4 text-center">
-      <p className="text-sm font-semibold uppercase tracking-wide text-[#4F46E5]">404</p>
-      <h1 className="mt-2 text-2xl font-bold text-slate-900">Page Not Found</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        The page you requested does not exist or has been moved.
-      </p>
-      <div className="mt-6 flex gap-3">
-        <Link
-          to="/"
-          className="rounded-xl bg-[#4F46E5] px-4 py-2 text-sm font-medium text-white hover:bg-[#4338CA]"
-        >
-          Back to Home
-        </Link>
-        <Link
-          to="/jobs"
-          className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-        >
-          Find Jobs
-        </Link>
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F5F8F6] px-4 py-12 text-[#172B24]">
+      <div className="w-full max-w-md rounded-2xl border border-[#DDE7E1] bg-white p-8 text-center shadow-sm space-y-6">
+        <div className="flex justify-center">
+          <TalentMatchLogo variant="light" size="sm" />
+        </div>
+
+        <div className="space-y-2">
+          <span className="inline-block rounded-full bg-[#E8F4EE] px-3 py-1 text-xs font-bold text-[#075E46]">
+            404 — Page Not Found
+          </span>
+          <h1 className="font-heading text-2xl font-extrabold text-[#172B24]">
+            We couldn&apos;t find that page
+          </h1>
+          <p className="text-sm text-[#64746C]">
+            The link may have expired or the page address may have been mistyped.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-2.5">
+          {isAuthenticated && user && (
+            <Link
+              to={getDashboardPathForRole(user.role)}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#075E46] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0D8A62] transition-colors"
+            >
+              <LayoutDashboard className="h-4 w-4" />
+              Go to My Dashboard
+            </Link>
+          )}
+          <div className="flex gap-2.5">
+            <Link
+              to="/"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#DDE7E1] bg-white px-4 py-2.5 text-xs font-semibold text-[#172B24] hover:bg-[#F5F8F6]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Back to Home
+            </Link>
+            <Link
+              to="/jobs"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#DDE7E1] bg-[#F5F8F6] px-4 py-2.5 text-xs font-semibold text-[#075E46] hover:bg-[#E8F4EE]"
+            >
+              <Search className="h-3.5 w-3.5" />
+              Browse Jobs
+            </Link>
+          </div>
+        </div>
       </div>
     </div>
   );

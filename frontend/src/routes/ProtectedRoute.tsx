@@ -1,53 +1,65 @@
-import { Loader2 } from 'lucide-react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { getDashboardPathForRole, useAuth } from '../features/auth/AuthContext';
+import { AuthLoader } from '../components/auth/AuthLoader';
+import {
+  getDashboardPathForRole,
+  getLoginPathForRole,
+  isValidUserRole,
+  useAuth,
+} from '../features/auth/AuthContext';
 import type { UserRole } from '../types/auth';
 
-export function ProtectedRoute() {
-  const { isAuthenticated, isLoading } = useAuth();
+export function ProtectedRoute({ allowedRoles }: { allowedRoles?: UserRole[] }) {
+  const { user, isAuthenticated, isInitializing } = useAuth();
   const location = useLocation();
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
-        <Loader2 className="w-7 h-7 animate-spin text-[#4F46E5]" />
-      </div>
-    );
+  if (isInitializing) {
+    return <AuthLoader />;
   }
 
-  if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+  if (!isAuthenticated || !user || !isValidUserRole(user.role)) {
+    const loginPath =
+      allowedRoles && allowedRoles.length === 1
+        ? getLoginPathForRole(allowedRoles[0])
+        : '/login';
+    return <Navigate to={loginPath} state={{ from: location }} replace />;
+  }
+
+  if (allowedRoles && !allowedRoles.includes(user.role)) {
+    return <Navigate to="/unauthorized" replace />;
   }
 
   return <Outlet />;
 }
 
 export function RoleGuard({ allowedRoles }: { allowedRoles: UserRole[] }) {
-  const { user } = useAuth();
+  const { user, isAuthenticated, isInitializing } = useAuth();
+  const location = useLocation();
 
-  if (!user) {
-    return <Navigate to="/login" replace />;
+  if (isInitializing) {
+    return <AuthLoader />;
+  }
+
+  if (!isAuthenticated || !user || !isValidUserRole(user.role)) {
+    const loginPath =
+      allowedRoles.length === 1 ? getLoginPathForRole(allowedRoles[0]) : '/login';
+    return <Navigate to={loginPath} state={{ from: location }} replace />;
   }
 
   if (!allowedRoles.includes(user.role)) {
-    return <Navigate to={getDashboardPathForRole(user.role)} replace />;
+    return <Navigate to="/unauthorized" replace />;
   }
 
   return <Outlet />;
 }
 
 export function PublicOnlyRoute() {
-  const { user, isAuthenticated, isLoading } = useAuth();
+  const { user, isAuthenticated, isInitializing } = useAuth();
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
-        <Loader2 className="w-7 h-7 animate-spin text-[#4F46E5]" />
-      </div>
-    );
+  if (isInitializing) {
+    return <AuthLoader />;
   }
 
-  if (isAuthenticated && user) {
+  if (isAuthenticated && user && isValidUserRole(user.role)) {
     return <Navigate to={getDashboardPathForRole(user.role)} replace />;
   }
 

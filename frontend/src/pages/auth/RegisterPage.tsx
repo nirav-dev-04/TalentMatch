@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2, Mail, User as UserIcon } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
@@ -37,7 +37,7 @@ const registerSchema = z
 
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
-export function RegisterPage() {
+export function RegisterPage({ fixedRole }: { fixedRole?: 'Candidate' | 'Recruiter' }) {
   const { register: registerUser } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -45,7 +45,8 @@ export function RegisterPage() {
   const [apiError, setApiError] = useState<string | null>(null);
 
   const preselectedRole =
-    searchParams.get('role')?.toLowerCase() === 'recruiter' ? 'Recruiter' : 'Candidate';
+    fixedRole ??
+    (searchParams.get('role')?.toLowerCase() === 'recruiter' ? 'Recruiter' : 'Candidate');
 
   const {
     register,
@@ -64,18 +65,49 @@ export function RegisterPage() {
     },
   });
 
-  const selectedRole = watch('role');
+  useEffect(() => {
+    if (fixedRole) {
+      setValue('role', fixedRole);
+    }
+  }, [fixedRole, setValue]);
+
+  const selectedRole = fixedRole ?? watch('role');
   const passwordValue = watch('password');
 
   const onSubmit = async (values: RegisterFormValues) => {
     setApiError(null);
     try {
-      const user = await registerUser(values);
+      const payload: RegisterFormValues = {
+        ...values,
+        role: fixedRole ?? values.role,
+      };
+      const user = await registerUser(payload);
       navigate(getDashboardPathForRole(user.role), { replace: true });
     } catch (error) {
       setApiError(extractApiErrorMessage(error, 'Unable to create account. Please try again.'));
     }
   };
+
+  const heading =
+    fixedRole === 'Candidate'
+      ? 'Create Candidate Account'
+      : fixedRole === 'Recruiter'
+        ? 'Create Recruiter Account'
+        : 'Create your account';
+
+  const subtitle =
+    fixedRole === 'Candidate'
+      ? 'Build your profile, upload your resume, and discover AI-matched opportunities.'
+      : fixedRole === 'Recruiter'
+        ? 'Set up your company profile, publish roles, and evaluate top talent.'
+        : 'Select your account type to get started with TalentMatch.';
+
+  const loginPath =
+    fixedRole === 'Candidate'
+      ? '/candidate/login'
+      : fixedRole === 'Recruiter'
+        ? '/recruiter/login'
+        : '/login';
 
   return (
     <AuthLayout
@@ -87,32 +119,32 @@ export function RegisterPage() {
             <TalentMatchLogo variant="light" size="sm" />
           </div>
           <h1 className="font-heading text-2xl font-extrabold tracking-tight text-[#172B24] sm:text-3xl">
-            Create your account
+            {heading}
           </h1>
-          <p className="text-sm text-[#64746C]">
-            Select your account type to get started with TalentMatch.
-          </p>
+          <p className="text-sm text-[#64746C]">{subtitle}</p>
         </div>
 
         <AuthErrorMessage message={apiError} />
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-          <div className="space-y-1.5">
-            <span className="block text-sm font-medium text-[#172B24]">I am joining as</span>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <RoleSelectionCard
-                role="Candidate"
-                selected={selectedRole === 'Candidate'}
-                onSelect={() => setValue('role', 'Candidate', { shouldValidate: true })}
-              />
-              <RoleSelectionCard
-                role="Recruiter"
-                selected={selectedRole === 'Recruiter'}
-                onSelect={() => setValue('role', 'Recruiter', { shouldValidate: true })}
-              />
+          {!fixedRole && (
+            <div className="space-y-1.5">
+              <span className="block text-sm font-medium text-[#172B24]">I am joining as</span>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <RoleSelectionCard
+                  role="Candidate"
+                  selected={selectedRole === 'Candidate'}
+                  onSelect={() => setValue('role', 'Candidate', { shouldValidate: true })}
+                />
+                <RoleSelectionCard
+                  role="Recruiter"
+                  selected={selectedRole === 'Recruiter'}
+                  onSelect={() => setValue('role', 'Recruiter', { shouldValidate: true })}
+                />
+              </div>
+              {errors.role && <p className="text-xs text-[#DC2626]">{errors.role.message}</p>}
             </div>
-            {errors.role && <p className="text-xs text-[#DC2626]">{errors.role.message}</p>}
-          </div>
+          )}
 
           <div className="space-y-1.5">
             <label htmlFor="fullName" className="block text-sm font-medium text-[#172B24]">
@@ -185,6 +217,8 @@ export function RegisterPage() {
                 <Loader2 className="h-4 w-4 animate-spin" />
                 Creating account...
               </>
+            ) : fixedRole ? (
+              `Create ${fixedRole} Account`
             ) : (
               'Create Account'
             )}
@@ -193,7 +227,7 @@ export function RegisterPage() {
 
         <p className="text-center text-sm text-[#64746C]">
           Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-[#075E46] hover:underline">
+          <Link to={loginPath} className="font-semibold text-[#075E46] hover:underline">
             Sign in
           </Link>
         </p>

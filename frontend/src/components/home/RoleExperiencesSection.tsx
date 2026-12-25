@@ -74,12 +74,20 @@ export function RoleExperiencesSection() {
                     Candidate Dashboard
                   </Link>
                 ) : (
-                  <Link
-                    to="/register?role=candidate"
-                    className="rounded-xl border border-[#DDE7E1] px-4 py-2.5 text-sm font-medium text-[#172B24] hover:bg-[#F5F8F6]"
-                  >
-                    Candidate Sign Up
-                  </Link>
+                  <>
+                    <Link
+                      to="/candidate/register"
+                      className="rounded-xl border border-[#DDE7E1] px-4 py-2.5 text-sm font-medium text-[#172B24] hover:bg-[#F5F8F6]"
+                    >
+                      Candidate Sign Up
+                    </Link>
+                    <Link
+                      to="/candidate/login"
+                      className="rounded-xl border border-[#DDE7E1] px-4 py-2.5 text-sm font-medium text-[#64746C] hover:bg-[#F5F8F6] hover:text-[#172B24]"
+                    >
+                      Candidate Sign In
+                    </Link>
+                  </>
                 )}
               </div>
             </div>
@@ -135,14 +143,14 @@ export function RoleExperiencesSection() {
                 ) : (
                   <>
                     <Link
-                      to="/register?role=recruiter"
+                      to="/recruiter/register"
                       className="inline-flex items-center gap-1.5 rounded-xl bg-[#102C24] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#075E46]"
                     >
                       Register as Recruiter
                       <ArrowRight className="h-4 w-4" />
                     </Link>
                     <Link
-                      to="/login"
+                      to="/recruiter/login"
                       className="rounded-xl border border-[#DDE7E1] px-4 py-2.5 text-sm font-medium text-[#172B24] hover:bg-[#F5F8F6]"
                     >
                       Recruiter Sign In
