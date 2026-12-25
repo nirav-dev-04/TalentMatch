@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { motion, useReducedMotion } from 'motion/react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -21,6 +20,7 @@ import type { Resume } from '../../types/candidate';
 import type { ParsedResumeData } from '../../types/ai';
 import { extractApiErrorMessage } from '../../services/api';
 import { useToast } from '../../components/ui/ToastContext';
+import { AiProcessingLoader } from '../../components/loaders/AiProcessingLoader';
 import {
   CardListSkeleton,
   ConfirmationDialog,
@@ -46,7 +46,6 @@ function getParsingTone(status: string): string {
 export function CandidateResumesPage() {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const shouldReduceMotion = useReducedMotion();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Resume | null>(null);
@@ -431,34 +430,13 @@ export function CandidateResumesPage() {
 
                   {/* Indeterminate AI Scanning Progress Banner */}
                   {isParsing && (
-                    <div className="rounded-xl border border-[#075E46]/20 bg-[#E8F4EE]/50 p-3.5 space-y-2">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-[#075E46] flex items-center gap-1.5">
-                          <Sparkles className="w-3.5 h-3.5" />
-                          {resume.parsingStatus === 'Pending'
-                            ? 'Queued for AI extraction...'
-                            : 'Extracting skills, education & experience...'}
-                        </span>
-                        <span className="text-[#64746C]">
-                          Checking automatically
-                        </span>
-                      </div>
-                      <div className="h-1.5 w-full rounded-full bg-[#DDE7E1] overflow-hidden relative">
-                        {shouldReduceMotion ? (
-                          <div className="h-full w-1/2 rounded-full bg-[#075E46]" />
-                        ) : (
-                          <motion.div
-                            className="h-full w-1/3 rounded-full bg-gradient-to-r from-[#075E46] to-[#0D8A62]"
-                            animate={{ x: ['-100%', '300%'] }}
-                            transition={{
-                              repeat: Infinity,
-                              duration: 1.6,
-                              ease: 'easeInOut',
-                            }}
-                          />
-                        )}
-                      </div>
-                    </div>
+                    <AiProcessingLoader
+                      statusLabel={
+                        resume.parsingStatus === 'Pending'
+                          ? 'Queued for AI extraction...'
+                          : 'Extracting skills, education & experience...'
+                      }
+                    />
                   )}
 
                   {isFailed && (

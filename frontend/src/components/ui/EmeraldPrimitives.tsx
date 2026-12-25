@@ -11,6 +11,7 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatedCounter } from '../motion/AnimatedCounter';
 
 export function PageHeader({
   title,
@@ -66,7 +67,9 @@ export function StatCard({
           <Icon className="h-4 w-4" />
         </span>
       </div>
-      <p className="mt-3 font-heading text-2xl font-extrabold text-[#172B24]">{value}</p>
+      <p className="mt-3 font-heading text-2xl font-extrabold text-[#172B24]">
+        {typeof value === 'number' ? <AnimatedCounter value={value} /> : value}
+      </p>
       {sub && <p className="mt-1 truncate text-xs text-[#64746C]">{sub}</p>}
     </motion.div>
   );

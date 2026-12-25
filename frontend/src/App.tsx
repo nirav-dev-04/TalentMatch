@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { MotionConfig } from 'motion/react';
+import { lazy, Suspense, useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthLoader } from './components/auth/AuthLoader';
 import { ToastProvider } from './components/ui/ToastContext';
 import { AuthProvider } from './features/auth/AuthContext';
@@ -157,13 +158,37 @@ const queryClient = new QueryClient({
   },
 });
 
+function DocumentTitleUpdater() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    let title = 'TalentMatch — AI-Powered Recruitment & Applicant Tracking';
+    if (pathname === '/jobs' || pathname.startsWith('/candidate/jobs')) title = 'Find Jobs | TalentMatch';
+    else if (pathname.startsWith('/jobs/')) title = 'Job Details | TalentMatch';
+    else if (pathname === '/candidate/login') title = 'Candidate Sign In | TalentMatch';
+    else if (pathname === '/candidate/register') title = 'Create Candidate Account | TalentMatch';
+    else if (pathname === '/recruiter/login') title = 'Recruiter Sign In | TalentMatch';
+    else if (pathname === '/recruiter/register') title = 'Create Recruiter Account | TalentMatch';
+    else if (pathname === '/admin/login') title = 'Administrator Sign In | TalentMatch';
+    else if (pathname.startsWith('/candidate/dashboard')) title = 'Candidate Dashboard | TalentMatch';
+    else if (pathname.startsWith('/candidate/')) title = 'Candidate Portal | TalentMatch';
+    else if (pathname.startsWith('/recruiter/dashboard')) title = 'Recruiter Dashboard | TalentMatch';
+    else if (pathname.startsWith('/recruiter/')) title = 'Recruiter Portal | TalentMatch';
+    else if (pathname.startsWith('/admin/dashboard')) title = 'Admin Dashboard | TalentMatch';
+    else if (pathname.startsWith('/admin/')) title = 'Admin Console | TalentMatch';
+    document.title = title;
+  }, [pathname]);
+  return null;
+}
+
 export function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <ToastProvider>
-          <BrowserRouter>
-            <Suspense fallback={<AuthLoader label="Loading workspace..." />}>
+    <MotionConfig reducedMotion="user">
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <ToastProvider>
+            <BrowserRouter>
+              <DocumentTitleUpdater />
+              <Suspense fallback={<AuthLoader label="Loading workspace..." />}>
               <Routes>
                 <Route element={<PublicLayout />}>
                   <Route path="/" element={<HomePage />} />
@@ -272,6 +297,7 @@ export function App() {
         </ToastProvider>
       </AuthProvider>
     </QueryClientProvider>
+    </MotionConfig>
   );
 }
 

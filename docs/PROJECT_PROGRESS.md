@@ -83,6 +83,7 @@
   - Refined `SemanticStatusBadge` in `EmeraldPrimitives.tsx` with distinct semantic palettes (blue for `Applied`, slate for `Draft`/`Closed`/`Archived`, amber for `Pending`/`UnderReview`, emerald for `Verified`/`Shortlisted`/`Hired`, red for `Rejected`/`Suspended`/`Restricted`) and added reusable `TableSkeleton`.
   - Standardized full-width `<main>` workspace utilization across `CandidateLayout.tsx`, `RecruiterLayout.tsx`, and `AdminLayout.tsx`.
   - Created `docs/UI_UX_AUDIT.md` documenting route inventory, bundle metrics, verification results, and remaining limitations.
+  - **Phase 9.7 Extension (Motion, Logo Branding & Loaders)**: Added centralized `motionVariants.ts`, `useMotionPreferences.ts`, `PageTransition.tsx` (wired into Candidate/Recruiter/Admin layouts), `AnimatedCounter.tsx` (wired into `StatCard`), `AnimatedLogo.tsx` (wired into `AuthLoader`), `AiProcessingLoader.tsx` (wired into `CandidateResumesPage`), vector logo assets under `frontend/public/branding/`, global `<MotionConfig reducedMotion="user">`, and route-aware `DocumentTitleUpdater` in `App.tsx`.
 
 ## Pending Tasks
 - **Phase 10: Testing and Deployment Preparation**
