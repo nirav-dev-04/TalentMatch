@@ -21,6 +21,7 @@ export function RecruiterApplicantsPage() {
   const [status, setStatus] = useState<ApplicationStatus | ''>('');
   const [skill, setSkill] = useState('');
   const [page, setPage] = useState(1);
+  const [expandedSkills, setExpandedSkills] = useState<Record<string, boolean>>({});
 
   const { data: job } = useQuery({
     queryKey: ['recruiter-job', jobId],
@@ -209,14 +210,20 @@ export function RecruiterApplicantsPage() {
                           <td className="py-3.5 px-4 font-medium text-[#172B24]">{a.jobTitle}</td>
                         )}
                         <td className="py-3.5 px-4">
-                          <div className="flex flex-wrap gap-1">
-                            {a.skills.slice(0, 3).map((s) => (
+                          <div className="flex flex-wrap items-center gap-1">
+                            {(expandedSkills[a.id] ? a.skills : a.skills.slice(0, 3)).map((s) => (
                               <SkillTag key={s} label={s} />
                             ))}
                             {a.skills.length > 3 && (
-                              <span className="self-center text-xs text-[#64746C]">
-                                +{a.skills.length - 3}
-                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedSkills((prev) => ({ ...prev, [a.id]: !prev[a.id] }))
+                                }
+                                className="rounded-lg border border-[#DDE7E1] bg-[#F5F8F6] px-2 py-0.5 text-xs font-semibold text-[#075E46] hover:bg-[#E8F4EE] cursor-pointer"
+                              >
+                                {expandedSkills[a.id] ? 'Show less' : `+${a.skills.length - 3} more`}
+                              </button>
                             )}
                           </div>
                         </td>

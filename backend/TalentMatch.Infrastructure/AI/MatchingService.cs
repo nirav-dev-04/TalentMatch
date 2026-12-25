@@ -141,6 +141,7 @@ public sealed class MatchingService : IMatchingService, IJobRecommendationServic
             .AsNoTracking()
             .Where(m => m.JobId == jobId)
             .Include(m => m.Application).ThenInclude(a => a.CandidateProfile)
+            .Include(m => m.Application).ThenInclude(a => a.Job)
             .Include(m => m.Job)
             .OrderByDescending(m => m.CreatedAt)
             .ToListAsync(cancellationToken);
@@ -353,7 +354,7 @@ public sealed class MatchingService : IMatchingService, IJobRecommendationServic
             .FirstOrDefaultAsync(cancellationToken);
 
         ParsedResumeDataDto? parsedData = null;
-        if (approvedParse is not null)
+        if (approvedParse is not null && !string.IsNullOrWhiteSpace(approvedParse.ExtractedDataJson))
         {
             parsedData = JsonSerializer.Deserialize<ParsedResumeDataDto>(approvedParse.ExtractedDataJson, JsonOptions);
         }
@@ -392,10 +393,13 @@ public sealed class MatchingService : IMatchingService, IJobRecommendationServic
         CandidateProfile profile,
         ParsedResumeDataDto? approvedResumeData)
     {
-        var skills = profile.CandidateSkills.Select(cs => cs.Skill.Name).ToList();
-        if (approvedResumeData is not null)
+        var skills = profile.CandidateSkills
+            .Where(cs => cs.Skill is not null)
+            .Select(cs => cs.Skill.Name)
+            .ToList();
+        if (approvedResumeData?.Skills is not null)
         {
-            skills.AddRange(approvedResumeData.Skills);
+            skills.AddRange(approvedResumeData.Skills.Where(s => !string.IsNullOrWhiteSpace(s)));
         }
 
         var totalMonths = 0;
@@ -461,13 +465,16 @@ public sealed class MatchingService : IMatchingService, IJobRecommendationServic
             }
         }
 
+        var jobTitle = app.Job?.Title ?? m.Job?.Title ?? "Job";
+        var currentRequirementsVersion = app.Job?.RequirementsVersion ?? m.Job?.RequirementsVersion ?? m.JobRequirementsVersion;
+
         return new MatchResultDto(
             m.Id,
             m.ApplicationId,
             m.JobId,
             m.ResumeId,
             candidateName,
-            app.Job.Title,
+            jobTitle,
             m.Score,
             m.EvidenceCompleteness,
             components,
@@ -478,8 +485,8 @@ public sealed class MatchingService : IMatchingService, IJobRecommendationServic
             m.Explanation,
             m.AlgorithmVersion,
             m.JobRequirementsVersion,
-            app.Job.RequirementsVersion,
-            m.JobRequirementsVersion != app.Job.RequirementsVersion,
+            currentRequirementsVersion,
+            m.JobRequirementsVersion != currentRequirementsVersion,
             m.CreatedAt);
     }
 }

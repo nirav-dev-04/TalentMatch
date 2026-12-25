@@ -329,15 +329,18 @@ export function RecruiterLayout() {
           </div>
 
           <div className="flex items-center gap-2.5 sm:gap-3">
-            {company && (
-              <Link
-                to="/recruiter/jobs/create"
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-[#075E46] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0D8A62]"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Create Job
-              </Link>
-            )}
+            {company &&
+              !location.pathname.startsWith('/recruiter/jobs') &&
+              !location.pathname.startsWith('/recruiter/dashboard') &&
+              !location.pathname.startsWith('/recruiter/settings') && (
+                <Link
+                  to="/recruiter/jobs/create"
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-[#075E46] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0D8A62]"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Create Job
+                </Link>
+              )}
 
             <NotificationBell />
 
@@ -413,7 +416,7 @@ export function RecruiterLayout() {
         </header>
 
         {/* Main Content */}
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
+        <main className="w-full min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <Outlet />
         </main>
       </div>

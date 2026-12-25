@@ -112,4 +112,28 @@ public class MatchingAndNormalizationTests
         Assert.Equal(EvidenceCompleteness.Insufficient, eval.EvidenceCompleteness);
         Assert.All(eval.ComponentScores, c => Assert.Null(c.ScorePercent));
     }
+
+    [Fact]
+    public void DeterministicMatching_HandlesNullOrEmptyOptionalFieldsWithoutThrowing()
+    {
+        var job = new Job
+        {
+            Id = Guid.NewGuid(),
+            Title = "Full Stack Developer",
+            ExperienceLevel = ExperienceLevel.MidLevel,
+            MinimumExperienceYears = null,
+            JobSkills = []
+        };
+
+        var candidate = new CandidateEvidenceSnapshot(
+            Skills: ["C#", "React"],
+            ExperienceLevel: null,
+            ExperienceCount: 0,
+            ProjectCount: 0,
+            TotalExperienceMonths: 0,
+            ProjectAndWorkKeywords: []);
+
+        var eval = DeterministicMatchingEngine.Evaluate(job, candidate);
+        Assert.NotNull(eval);
+    }
 }

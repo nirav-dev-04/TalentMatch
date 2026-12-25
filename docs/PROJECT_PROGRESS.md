@@ -72,6 +72,12 @@
   - Updated `PublicHeader.tsx` so authenticated Admins see an `Admin Session` menu (`Switch to Candidate Portal`, `Switch to Recruiter Portal`, `Sign Out`) instead of a generic `Go to Dashboard` button, while Candidates/Recruiters see their respective dashboard + `Sign Out`.
   - Added Vitest + React Testing Library regression suite (`frontend/src/routes/__tests__/AuthRouting.test.tsx`) and refined authentication UI: removed the 3-tab login switcher and public Admin links from Candidate/Recruiter login & registration, routed `/login` → `/candidate/login` and `/register` → `/candidate/register`, and replaced the large `PasswordStrengthIndicator` card on registration with a compact 1-line password policy helper matching the backend Identity rules.
 
+- **Phase 9.7A: Premium Recruiter Portal and Job Discovery UI/UX Enhancement**
+  - Fixed the `MatchingService.GetJobMatchingResultsAsync` `NullReferenceException` (`Object reference not set to an instance of an object.`) by adding `.Include(m => m.Application).ThenInclude(a => a.Job)` and null-safe fallbacks in `MapMatchDto` and `BuildSnapshotFromProfile`, plus added a regression test in `MatchingAndNormalizationTests.cs` (`78/78` backend tests passing).
+  - Fixed `RecruiterPipelinePage.tsx` candidate visibility with hidden scrollbars by adding clickable Stage Navigation Pills (with live counts) and Left/Right horizontal scroll controls.
+  - Fixed `RecruiterCompanyPage.tsx` cover-banner overlap (only the initials avatar overlaps the cover; company title, verification badge, and metadata sit cleanly below) and removed narrow `max-w-7xl`/`max-w-4xl`/`max-w-5xl` constraints across `RecruiterLayout.tsx` and recruiter pages for full-width desktop utilization.
+  - Enhanced `JobSearchPage.tsx` (compact Job Discovery Hero + unified keyword/location search bar), `RecruiterDashboardPage.tsx` (balanced 4+3 KPI grid), `RecruiterApplicantsPage.tsx` (expandable skill tags), and `RecruiterJobMatchingPage.tsx` (illustrated AI Matching header).
+
 ## Pending Tasks
 - **Phase 10: Testing and Deployment Preparation**
 

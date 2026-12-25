@@ -118,7 +118,7 @@ export function RecruiterCompanyPage() {
     .join('');
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="w-full space-y-6">
       <PageHeader
         title={isOnboarding ? 'Company Onboarding' : 'Company Profile'}
         description={
@@ -128,44 +128,46 @@ export function RecruiterCompanyPage() {
         }
       />
 
-      {/* Company Overview Banner */}
+      {/* Company Overview Banner (only avatar overlaps cover; title stays cleanly below) */}
       {company && (
         <div className="overflow-hidden rounded-2xl border border-[#DDE7E1] bg-white shadow-sm">
-          <div className="h-20 bg-gradient-to-r from-[#102C24] via-[#075E46] to-[#0D8A62]" />
-          <div className="px-6 pb-6 -mt-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-            <div className="flex items-end gap-4">
-              <div className="h-16 w-16 rounded-2xl bg-[#E8F4EE] border-4 border-white shadow-sm flex items-center justify-center text-xl font-bold text-[#075E46] font-heading shrink-0">
-                {initials}
-              </div>
-              <div className="pt-2">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h2 className="font-heading text-lg font-bold text-[#172B24]">{company.name}</h2>
-                  <SemanticStatusBadge status={company.verificationStatus} />
+          <div className="h-24 bg-gradient-to-r from-[#102C24] via-[#075E46] to-[#0D8A62]" />
+          <div className="px-6 pb-6">
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+              <div className="flex flex-col sm:flex-row sm:items-end gap-4">
+                <div className="-mt-10 h-20 w-20 rounded-2xl bg-[#E8F4EE] border-4 border-white shadow-md flex items-center justify-center text-2xl font-bold text-[#075E46] font-heading shrink-0 relative z-10">
+                  {initials}
                 </div>
-                <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[#64746C]">
-                  <span>{company.industry}</span>
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-3.5 w-3.5" /> {company.location}
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Mail className="h-3.5 w-3.5" /> {company.contactEmail}
-                  </span>
+                <div className="pt-2 sm:pt-3 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <h2 className="font-heading text-xl font-bold text-[#172B24]">{company.name}</h2>
+                    <SemanticStatusBadge status={company.verificationStatus} />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#64746C]">
+                    <span className="font-medium text-[#172B24]">{company.industry}</span>
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="h-3.5 w-3.5 text-[#075E46]" /> {company.location}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Mail className="h-3.5 w-3.5 text-[#075E46]" /> {company.contactEmail}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {company.website && (
-              <a
-                href={company.website}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDE7E1] bg-[#F5F8F6] px-3.5 py-2 text-xs font-semibold text-[#075E46] hover:bg-[#E8F4EE] transition-colors self-start sm:self-end"
-              >
-                <Globe className="h-3.5 w-3.5" />
-                Visit Website
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            )}
+              {company.website && (
+                <a
+                  href={company.website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDE7E1] bg-[#F5F8F6] px-3.5 py-2 text-xs font-semibold text-[#075E46] hover:bg-[#E8F4EE] transition-colors self-start sm:self-end shrink-0"
+                >
+                  <Globe className="h-3.5 w-3.5" />
+                  Visit Website
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
+            </div>
           </div>
         </div>
       )}

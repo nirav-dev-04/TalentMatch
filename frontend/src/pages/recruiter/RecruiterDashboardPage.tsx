@@ -268,8 +268,8 @@ export function RecruiterDashboardPage() {
             </Link>
           </div>
 
-          {/* Section C: Overview Statistics */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+          {/* Section C: Primary KPIs (4-col) + Secondary Outcomes (3-col) */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
               label="Active Jobs"
               value={dashboard.publishedJobs}
@@ -281,43 +281,50 @@ export function RecruiterDashboardPage() {
             <StatCard
               label="Total Applicants"
               value={dashboard.totalApplicants}
+              sub={`${dashboard.newApplications} new awaiting review`}
               icon={Users}
               to="/recruiter/applicants"
               delay={0.04}
             />
             <StatCard
-              label="New Applications"
-              value={dashboard.newApplications}
+              label="Shortlisted"
+              value={dashboard.shortlistedApplications}
               sub={`${dashboard.underReviewApplications} under review`}
-              icon={Clock}
-              to="/recruiter/applicants"
+              icon={UserCheck}
+              to="/recruiter/pipeline"
               delay={0.08}
             />
             <StatCard
-              label="Shortlisted"
-              value={dashboard.shortlistedApplications}
-              icon={UserCheck}
-              to="/recruiter/pipeline"
-              delay={0.12}
-            />
-            <StatCard
-              label="Upcoming Int."
+              label="Upcoming Interviews"
               value={dashboard.upcomingInterviews ?? 0}
               sub={`${dashboard.completedInterviews ?? 0} completed`}
               icon={Calendar}
               to="/recruiter/interviews"
+              delay={0.12}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <StatCard
+              label="New Applications"
+              value={dashboard.newApplications}
+              sub="Ready for initial screening"
+              icon={Clock}
+              to="/recruiter/applicants"
               delay={0.16}
             />
             <StatCard
               label="Offers Extended"
               value={dashboard.offersIssued ?? 0}
+              sub="Pending or accepted offers"
               icon={Award}
               to="/recruiter/pipeline"
               delay={0.2}
             />
             <StatCard
-              label="Hired"
+              label="Candidates Hired"
               value={dashboard.hiredCandidates ?? 0}
+              sub="Confirmed placements"
               icon={CheckCircle2}
               to="/recruiter/analytics"
               delay={0.24}

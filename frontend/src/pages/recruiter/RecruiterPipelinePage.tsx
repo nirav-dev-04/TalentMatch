@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Eye, Kanban, Search } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronLeft, ChevronRight, Eye, Kanban, Search } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { extractApiErrorMessage } from '../../services/api';
 import { applicationService } from '../../services/applicationService';
@@ -30,6 +30,8 @@ const STAGE_LABELS: Record<ApplicationStatus, string> = {
 export function RecruiterPipelinePage() {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
+  const boardRef = useRef<HTMLDivElement | null>(null);
+  const columnRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [selectedJobId, setSelectedJobId] = useState('');
   const [search, setSearch] = useState('');
   const [draggingApp, setDraggingApp] = useState<{
@@ -185,7 +187,60 @@ export function RecruiterPipelinePage() {
           }
         />
       ) : (
-        <div className="flex gap-4 overflow-x-auto pb-4 items-start">
+        <div className="space-y-3">
+          {/* Stage Navigation & Horizontal Scroll Controls */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DDE7E1] bg-white px-4 py-3 shadow-xs">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {pipeline.stages.map((stage) => (
+                <button
+                  key={`pill-${stage.status}`}
+                  type="button"
+                  onClick={() =>
+                    columnRefs.current[stage.status]?.scrollIntoView({
+                      behavior: 'smooth',
+                      inline: 'center',
+                      block: 'nearest',
+                    })
+                  }
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                    stage.count > 0
+                      ? 'bg-[#075E46] text-white hover:bg-[#0D8A62]'
+                      : 'bg-[#F5F8F6] text-[#64746C] hover:bg-[#E8F4EE] hover:text-[#075E46]'
+                  }`}
+                >
+                  <span>{STAGE_LABELS[stage.status]}</span>
+                  <span
+                    className={`rounded-full px-1.5 py-0.2 text-[10px] ${
+                      stage.count > 0 ? 'bg-white/20 text-white' : 'bg-white text-[#172B24]'
+                    }`}
+                  >
+                    {stage.count}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                aria-label="Scroll pipeline left"
+                onClick={() => boardRef.current?.scrollBy({ left: -320, behavior: 'smooth' })}
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#DDE7E1] bg-white text-[#172B24] hover:border-[#075E46] hover:text-[#075E46] cursor-pointer"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                aria-label="Scroll pipeline right"
+                onClick={() => boardRef.current?.scrollBy({ left: 320, behavior: 'smooth' })}
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#DDE7E1] bg-white text-[#172B24] hover:border-[#075E46] hover:text-[#075E46] cursor-pointer"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          <div ref={boardRef} className="flex gap-4 overflow-x-auto pb-4 items-start">
           {pipeline.stages.map((stage) => {
             const filteredApps = stage.applications.filter((app) => {
               if (!search.trim()) return true;
@@ -201,6 +256,9 @@ export function RecruiterPipelinePage() {
             return (
               <div
                 key={stage.status}
+                ref={(el) => {
+                  columnRefs.current[stage.status] = el;
+                }}
                 onDragOver={(e) => {
                   e.preventDefault();
                   if (dragOverStage !== stage.status) setDragOverStage(stage.status);
@@ -327,6 +385,7 @@ export function RecruiterPipelinePage() {
               </div>
             );
           })}
+          </div>
         </div>
       )}
 

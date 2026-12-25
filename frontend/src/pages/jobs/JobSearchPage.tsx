@@ -16,7 +16,6 @@ import {
   CardListSkeleton,
   EmptyState,
   ErrorState,
-  PageHeader,
   SkillTag,
 } from '../../components/ui/EmeraldPrimitives';
 import { useToast } from '../../components/ui/ToastContext';
@@ -182,32 +181,62 @@ export function JobSearchPage({ isPublic = false }: { isPublic?: boolean }) {
 
   const body = (
     <div className="space-y-6">
-      <PageHeader
-        title="Find Jobs"
-        description="Browse verified openings across locations, skills, and work modes."
-      />
+      {/* Compact Job Discovery Hero */}
+      <section className="overflow-hidden rounded-2xl border border-[#DDE7E1] bg-white shadow-sm">
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
+          <div className="lg:col-span-8 p-6 sm:p-7 space-y-4">
+            <div>
+              <h1 className="font-heading text-2xl font-extrabold tracking-tight text-[#172B24] sm:text-3xl">
+                Discover your next opportunity
+              </h1>
+              <p className="mt-1 text-sm text-[#64746C]">
+                Explore verified roles across companies, locations, skills, and work modes.
+              </p>
+            </div>
 
-      {/* Search Bar */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-[#DDE7E1] bg-white p-4 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64746C]" />
-          <input
-            type="text"
-            value={q}
-            onChange={(e) => { setQ(e.target.value); setPage(1); }}
-            placeholder="Search job title, company, or keywords..."
-            className="h-11 w-full rounded-xl border border-[#DDE7E1] bg-white pl-10 pr-3.5 text-sm focus:border-[#075E46] focus:outline-none"
-          />
+            {/* Unified Search Bar */}
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64746C]" />
+                <input
+                  type="text"
+                  value={q}
+                  onChange={(e) => { setQ(e.target.value); setPage(1); }}
+                  placeholder="Job title, company, or keywords..."
+                  className="h-11 w-full rounded-xl border border-[#DDE7E1] bg-[#F5F8F6]/60 pl-10 pr-3.5 text-sm text-[#172B24] focus:border-[#075E46] focus:bg-white focus:outline-none"
+                />
+              </div>
+              <div className="relative sm:w-52">
+                <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64746C]" />
+                <input
+                  type="text"
+                  value={location}
+                  onChange={(e) => { setLocation(e.target.value); setPage(1); }}
+                  placeholder="Location..."
+                  className="h-11 w-full rounded-xl border border-[#DDE7E1] bg-[#F5F8F6]/60 pl-10 pr-3.5 text-sm text-[#172B24] focus:border-[#075E46] focus:bg-white focus:outline-none"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileFilterOpen(true)}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#DDE7E1] bg-white px-4 text-sm font-medium text-[#172B24] lg:hidden cursor-pointer"
+              >
+                <SlidersHorizontal className="h-4 w-4 text-[#075E46]" />
+                Filters
+              </button>
+            </div>
+          </div>
+
+          <div className="hidden lg:block lg:col-span-4 h-full min-h-[170px] relative bg-[#102C24]">
+            <img
+              src="/images/candidate-workspace.jpg"
+              alt="Professional exploring verified job opportunities"
+              className="h-full w-full object-cover opacity-90"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-white via-white/20 to-transparent" />
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setMobileFilterOpen(true)}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#DDE7E1] bg-white px-4 text-sm font-medium text-[#172B24] lg:hidden cursor-pointer"
-        >
-          <SlidersHorizontal className="h-4 w-4 text-[#075E46]" />
-          Filters
-        </button>
-      </div>
+      </section>
 
       {/* Active Filter Chips */}
       {activeChips.length > 0 && (

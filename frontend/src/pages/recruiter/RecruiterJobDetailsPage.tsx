@@ -109,7 +109,7 @@ export function RecruiterJobDetailsPage() {
   const preferredSkills = job.skills.filter((s) => !s.isRequired);
 
   return (
-    <div className="max-w-5xl space-y-6">
+    <div className="w-full space-y-6">
       <Link
         to="/recruiter/jobs"
         className="inline-flex items-center gap-1.5 text-sm font-medium text-[#64746C] hover:text-[#075E46]"
