@@ -20,6 +20,7 @@ import {
 } from '../../components/ui/EmeraldPrimitives';
 import { useToast } from '../../components/ui/ToastContext';
 import { useAuth } from '../../features/auth/AuthContext';
+import { fadeInUpVariants, MOTION_DURATIONS, MOTION_EASE, staggerContainerVariants } from '../../lib/motionVariants';
 import { extractApiErrorMessage } from '../../services/api';
 import { jobService } from '../../services/jobService';
 
@@ -148,92 +149,154 @@ export function JobSearchPage({ isPublic = false }: { isPublic?: boolean }) {
         </select>
       </div>
 
-      <div className="space-y-1.5">
-        <label className="text-xs font-medium text-[#64746C]">Work Mode</label>
-        <select
-          value={workMode}
-          onChange={(e) => { setWorkMode(e.target.value); setPage(1); }}
-          className="h-10 w-full rounded-xl border border-[#DDE7E1] bg-white px-3 text-sm focus:border-[#075E46] focus:outline-none"
-        >
-          <option value="">All Work Modes</option>
-          <option value="OnSite">On-site</option>
-          <option value="Hybrid">Hybrid</option>
-          <option value="Remote">Remote</option>
-        </select>
+      <div className="space-y-2">
+        <label className="text-xs font-semibold uppercase tracking-wider text-[#64746C]">Work Mode</label>
+        <div className="grid grid-cols-2 gap-1.5">
+          {[
+            { label: 'All', value: '' },
+            { label: 'On-site', value: 'OnSite' },
+            { label: 'Hybrid', value: 'Hybrid' },
+            { label: 'Remote', value: 'Remote' },
+          ].map((opt) => {
+            const active = workMode === opt.value;
+            return (
+              <button
+                key={opt.label}
+                type="button"
+                onClick={() => { setWorkMode(opt.value); setPage(1); }}
+                className={`rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? 'border-[#075E46] bg-[#075E46] text-white'
+                    : 'border-[#DDE7E1] bg-white text-[#64746C] hover:border-[#075E46] hover:text-[#172B24]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <div className="space-y-1.5">
-        <label className="text-xs font-medium text-[#64746C]">Experience Level</label>
-        <select
-          value={experienceLevel}
-          onChange={(e) => { setExperienceLevel(e.target.value); setPage(1); }}
-          className="h-10 w-full rounded-xl border border-[#DDE7E1] bg-white px-3 text-sm focus:border-[#075E46] focus:outline-none"
-        >
-          <option value="">All Levels</option>
-          <option value="Fresher">Fresher</option>
-          <option value="Junior">Junior</option>
-          <option value="MidLevel">Mid-Level</option>
-          <option value="Senior">Senior</option>
-        </select>
+      <div className="space-y-2">
+        <label className="text-xs font-semibold uppercase tracking-wider text-[#64746C]">Experience Level</label>
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            { label: 'All', value: '' },
+            { label: 'Fresher', value: 'Fresher' },
+            { label: 'Junior', value: 'Junior' },
+            { label: 'Mid', value: 'MidLevel' },
+            { label: 'Senior', value: 'Senior' },
+          ].map((opt) => {
+            const active = experienceLevel === opt.value;
+            return (
+              <button
+                key={opt.label}
+                type="button"
+                onClick={() => { setExperienceLevel(opt.value); setPage(1); }}
+                className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? 'border-[#075E46] bg-[#E8F4EE] text-[#075E46]'
+                    : 'border-[#DDE7E1] bg-white text-[#64746C] hover:text-[#172B24]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
 
+  const quickShortcuts = ['C#', 'ASP.NET Core', 'React', 'PostgreSQL', 'TypeScript'];
+
   const body = (
     <div className="space-y-6">
-      {/* Compact Job Discovery Hero */}
-      <section className="overflow-hidden rounded-2xl border border-[#DDE7E1] bg-white shadow-sm">
-        <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
-          <div className="lg:col-span-8 p-6 sm:p-7 space-y-4">
-            <div>
-              <h1 className="font-heading text-2xl font-extrabold tracking-tight text-[#172B24] sm:text-3xl">
+      {/* Enterprise Dark-Forest Job Discovery Header */}
+      <section className="relative overflow-hidden rounded-2xl border border-[#102C24] bg-[#102C24] p-6 text-white shadow-sm sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#0D8A62]/20 blur-3xl" />
+        <div className="relative space-y-5">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="space-y-1.5">
+              <p className="text-xs font-semibold uppercase tracking-widest text-[#D2AF70]">
+                Verified Job Board
+              </p>
+              <h1 className="font-heading text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
                 Discover your next opportunity
               </h1>
-              <p className="mt-1 text-sm text-[#64746C]">
-                Explore verified roles across companies, locations, skills, and work modes.
+              <p className="max-w-2xl text-sm text-slate-300">
+                Explore roles published by verified companies across engineering, product, and
+                operations.
               </p>
             </div>
-
-            {/* Unified Search Bar */}
-            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-              <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64746C]" />
-                <input
-                  type="text"
-                  value={q}
-                  onChange={(e) => { setQ(e.target.value); setPage(1); }}
-                  placeholder="Job title, company, or keywords..."
-                  className="h-11 w-full rounded-xl border border-[#DDE7E1] bg-[#F5F8F6]/60 pl-10 pr-3.5 text-sm text-[#172B24] focus:border-[#075E46] focus:bg-white focus:outline-none"
-                />
+            {!isLoading && data && (
+              <div className="rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-right">
+                <span className="block font-heading text-xl font-extrabold text-white tabular-nums">
+                  {data.totalCount}
+                </span>
+                <span className="text-[11px] uppercase tracking-wider text-slate-300">
+                  Open Role{data.totalCount === 1 ? '' : 's'}
+                </span>
               </div>
-              <div className="relative sm:w-52">
-                <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64746C]" />
-                <input
-                  type="text"
-                  value={location}
-                  onChange={(e) => { setLocation(e.target.value); setPage(1); }}
-                  placeholder="Location..."
-                  className="h-11 w-full rounded-xl border border-[#DDE7E1] bg-[#F5F8F6]/60 pl-10 pr-3.5 text-sm text-[#172B24] focus:border-[#075E46] focus:bg-white focus:outline-none"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => setMobileFilterOpen(true)}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#DDE7E1] bg-white px-4 text-sm font-medium text-[#172B24] lg:hidden cursor-pointer"
-              >
-                <SlidersHorizontal className="h-4 w-4 text-[#075E46]" />
-                Filters
-              </button>
-            </div>
+            )}
           </div>
 
-          <div className="hidden lg:block lg:col-span-4 h-full min-h-[170px] relative bg-[#102C24]">
-            <img
-              src="/images/candidate-workspace.jpg"
-              alt="Professional exploring verified job opportunities"
-              className="h-full w-full object-cover opacity-90"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-white via-white/20 to-transparent" />
+          {/* Unified White Search Dock */}
+          <div className="flex flex-col gap-2.5 rounded-2xl bg-white p-2 sm:flex-row sm:items-center">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64746C]" />
+              <input
+                type="text"
+                value={q}
+                onChange={(e) => { setQ(e.target.value); setPage(1); }}
+                placeholder="Job title, company, or keywords..."
+                className="h-11 w-full rounded-xl bg-transparent pl-10 pr-3.5 text-sm text-[#172B24] placeholder:text-[#64746C] focus:outline-none"
+              />
+            </div>
+            <div className="hidden h-7 w-px bg-[#DDE7E1] sm:block" />
+            <div className="relative sm:w-56">
+              <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64746C]" />
+              <input
+                type="text"
+                value={location}
+                onChange={(e) => { setLocation(e.target.value); setPage(1); }}
+                placeholder="Location or remote..."
+                className="h-11 w-full rounded-xl bg-transparent pl-10 pr-3.5 text-sm text-[#172B24] placeholder:text-[#64746C] focus:outline-none"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setMobileFilterOpen(true)}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#DDE7E1] bg-[#F5F8F6] px-4 text-sm font-semibold text-[#172B24] lg:hidden cursor-pointer"
+            >
+              <SlidersHorizontal className="h-4 w-4 text-[#075E46]" />
+              Filters
+            </button>
+          </div>
+
+          {/* Quick Skill Shortcuts */}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="text-slate-300">Popular skills:</span>
+            {quickShortcuts.map((skillName) => {
+              const active = skills.toLowerCase() === skillName.toLowerCase();
+              return (
+                <button
+                  key={skillName}
+                  type="button"
+                  onClick={() => {
+                    setSkills(active ? '' : skillName);
+                    setPage(1);
+                  }}
+                  className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    active
+                      ? 'border-[#D2AF70] bg-[#D2AF70] text-[#102C24]'
+                      : 'border-white/15 bg-white/10 text-slate-200 hover:bg-white/20'
+                  }`}
+                >
+                  {skillName}
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -308,11 +371,18 @@ export function JobSearchPage({ isPublic = false }: { isPublic?: boolean }) {
               }
             />
           ) : (
-            <div className="space-y-4">
+            <motion.div
+              variants={prefersReducedMotion ? undefined : staggerContainerVariants}
+              initial="hidden"
+              animate="visible"
+              className="space-y-4"
+            >
               {data.items.map((job) => (
-                <article
+                <motion.article
                   key={job.id}
-                  className="rounded-2xl border border-[#DDE7E1] bg-white p-5 transition-all hover:border-[#0D8A62] hover:shadow-sm"
+                  variants={prefersReducedMotion ? undefined : fadeInUpVariants}
+                  transition={{ duration: MOTION_DURATIONS.section, ease: MOTION_EASE }}
+                  className="group rounded-2xl border border-[#DDE7E1] bg-white p-5 transition-all hover:border-[#0D8A62] hover:shadow-sm"
                 >
                   <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                     <div className="flex items-start gap-3.5">
@@ -401,9 +471,9 @@ export function JobSearchPage({ isPublic = false }: { isPublic?: boolean }) {
                       ))}
                     </div>
                   )}
-                </article>
+                </motion.article>
               ))}
-            </div>
+            </motion.div>
           )}
 
           {data && data.totalPages > 1 && (

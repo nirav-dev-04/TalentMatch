@@ -3,15 +3,18 @@ import {
   AlertCircle,
   ArrowLeft,
   Bookmark,
+  Briefcase,
   Building2,
   Calendar,
   CheckCircle2,
+  Clock,
   ExternalLink,
   Flag,
   Globe,
   Loader2,
   MapPin,
   Send,
+  Users,
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -174,62 +177,87 @@ export function JobDetailsPage({ isPublic = false }: { isPublic?: boolean }) {
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Main Column (~65-70% -> 8 cols) */}
         <div className="space-y-6 lg:col-span-8">
-          <div className="rounded-2xl border border-[#DDE7E1] bg-white p-6 sm:p-7 space-y-5">
-            <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#E8F4EE] font-heading text-base font-extrabold text-[#075E46]">
-                {job.companyName.slice(0, 2).toUpperCase()}
+          <div className="overflow-hidden rounded-2xl border border-[#DDE7E1] bg-white shadow-2xs">
+            {/* Executive Role Header Band */}
+            <div className="border-b border-[#DDE7E1] bg-[#F5F8F6] p-6 sm:p-7 space-y-5">
+              <div className="flex items-start gap-4">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#DDE7E1] bg-white font-heading text-lg font-extrabold text-[#075E46] shadow-2xs">
+                  {job.companyName.slice(0, 2).toUpperCase()}
+                </div>
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#E8F4EE] px-2.5 py-0.5 text-[11px] font-semibold text-[#075E46]">
+                      <CheckCircle2 className="h-3 w-3 text-[#0D8A62]" />
+                      Verified Employer
+                    </span>
+                    <span className="rounded-full border border-[#DDE7E1] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#64746C]">
+                      {job.jobType} · {job.workMode}
+                    </span>
+                  </div>
+                  <h1 className="font-heading text-2xl font-extrabold tracking-tight text-[#172B24] sm:text-3xl">
+                    {job.title}
+                  </h1>
+                  <div className="flex flex-wrap items-center gap-4 text-sm text-[#64746C]">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-[#172B24]">
+                      <Building2 className="h-4 w-4 text-[#075E46]" />
+                      {job.companyName}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="h-4 w-4" />
+                      {job.location}
+                    </span>
+                  </div>
+                </div>
               </div>
-              <div className="space-y-1.5">
-                <h1 className="font-heading text-2xl font-extrabold text-[#172B24] sm:text-3xl">
-                  {job.title}
-                </h1>
-                <div className="flex flex-wrap items-center gap-4 text-sm text-[#64746C]">
-                  <span className="inline-flex items-center gap-1.5 font-medium text-[#172B24]">
-                    <Building2 className="h-4 w-4 text-[#075E46]" />
-                    {job.companyName}
+
+              {/* 4-Metric KPI Strip */}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-xl border border-[#DDE7E1] bg-white p-3">
+                  <span className="flex items-center gap-1 text-[11px] font-medium text-[#64746C]">
+                    <Briefcase className="h-3.5 w-3.5 text-[#075E46]" />
+                    Experience
                   </span>
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-4 w-4" />
-                    {job.location}
+                  <span className="mt-1 block text-xs font-bold text-[#172B24]">
+                    {job.experienceLevel}
+                    {job.minimumExperienceYears !== null && job.minimumExperienceYears !== undefined
+                      ? ` (${job.minimumExperienceYears}-${job.maximumExperienceYears ?? '+'} yrs)`
+                      : ''}
                   </span>
-                  <span>
-                    {job.jobType} · {job.workMode}
+                </div>
+                <div className="rounded-xl border border-[#DDE7E1] bg-white p-3">
+                  <span className="flex items-center gap-1 text-[11px] font-medium text-[#64746C]">
+                    Compensation
+                  </span>
+                  <span className="mt-1 block text-xs font-bold text-[#075E46]">
+                    {job.minimumSalary || job.maximumSalary
+                      ? `${job.salaryCurrency} ${job.minimumSalary?.toLocaleString() ?? 0} – ${job.maximumSalary?.toLocaleString() ?? 0}`
+                      : 'Not disclosed'}
+                  </span>
+                </div>
+                <div className="rounded-xl border border-[#DDE7E1] bg-white p-3">
+                  <span className="flex items-center gap-1 text-[11px] font-medium text-[#64746C]">
+                    <Users className="h-3.5 w-3.5 text-[#075E46]" />
+                    Vacancies
+                  </span>
+                  <span className="mt-1 block text-xs font-bold text-[#172B24] tabular-nums">
+                    {job.numberOfVacancies} opening{job.numberOfVacancies === 1 ? '' : 's'}
+                  </span>
+                </div>
+                <div className="rounded-xl border border-[#DDE7E1] bg-white p-3">
+                  <span className="flex items-center gap-1 text-[11px] font-medium text-[#64746C]">
+                    <Clock className="h-3.5 w-3.5 text-[#075E46]" />
+                    Deadline
+                  </span>
+                  <span className="mt-1 block text-xs font-bold text-[#172B24] tabular-nums">
+                    {job.applicationDeadline
+                      ? new Date(job.applicationDeadline).toLocaleDateString()
+                      : 'Open'}
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 rounded-xl border border-[#DDE7E1] bg-[#F5F8F6] p-4 text-xs sm:grid-cols-4">
-              <div>
-                <span className="block text-[#64746C]">Experience</span>
-                <span className="font-semibold text-[#172B24]">
-                  {job.experienceLevel}
-                  {job.minimumExperienceYears !== null && job.minimumExperienceYears !== undefined
-                    ? ` (${job.minimumExperienceYears}-${job.maximumExperienceYears ?? '+'} yrs)`
-                    : ''}
-                </span>
-              </div>
-              <div>
-                <span className="block text-[#64746C]">Salary</span>
-                <span className="font-semibold text-[#172B24]">
-                  {job.minimumSalary || job.maximumSalary
-                    ? `${job.salaryCurrency} ${job.minimumSalary?.toLocaleString() ?? 0} - ${job.maximumSalary?.toLocaleString() ?? 0}${job.salaryPeriod ? ` (${job.salaryPeriod})` : ''}`
-                    : 'Not disclosed'}
-                </span>
-              </div>
-              <div>
-                <span className="block text-[#64746C]">Vacancies</span>
-                <span className="font-semibold text-[#172B24]">{job.numberOfVacancies}</span>
-              </div>
-              <div>
-                <span className="block text-[#64746C]">Deadline</span>
-                <span className="font-semibold text-[#172B24]">
-                  {job.applicationDeadline
-                    ? new Date(job.applicationDeadline).toLocaleDateString()
-                    : 'Open'}
-                </span>
-              </div>
-            </div>
+            <div className="space-y-6 p-6 sm:p-7">
 
             <section className="space-y-2">
               <h2 className="font-heading text-base font-bold text-[#172B24]">Job Description</h2>
@@ -284,6 +312,7 @@ export function JobDetailsPage({ isPublic = false }: { isPublic?: boolean }) {
                 )}
               </section>
             )}
+            </div>
           </div>
         </div>
 
