@@ -83,7 +83,7 @@ export function StatCard({
 export function SemanticStatusBadge({ status }: { status: string }) {
   const normalized = status.toLowerCase();
 
-  let badgeClass = 'bg-[#E8F4EE] text-[#075E46] border-[#DDE7E1]';
+  let badgeClass = 'bg-slate-100 text-slate-700 border-slate-200';
   let Icon = Clock;
 
   if (
@@ -92,27 +92,50 @@ export function SemanticStatusBadge({ status }: { status: string }) {
     normalized === 'accepted' ||
     normalized === 'completed' ||
     normalized === 'verified' ||
+    normalized === 'published' ||
+    normalized === 'resolved' ||
+    normalized === 'normal' ||
+    normalized === 'sufficient' ||
     normalized === 'offerissued'
   ) {
-    badgeClass = 'bg-[#E8F4EE] text-[#075E46] border-[#0D8A62]/30';
+    badgeClass = 'bg-[#E8F4EE] text-[#15803D] border-[#0D8A62]/30';
+    Icon = CheckCircle2;
+  } else if (normalized === 'applied') {
+    badgeClass = 'bg-blue-50 text-[#2563EB] border-blue-200';
     Icon = CheckCircle2;
   } else if (
     normalized === 'rejected' ||
     normalized === 'withdrawn' ||
     normalized === 'declined' ||
     normalized === 'cancelled' ||
+    normalized === 'suspended' ||
+    normalized === 'restricted' ||
     normalized === 'noshow' ||
     normalized === 'failed' ||
     normalized === 'expired'
   ) {
     badgeClass = 'bg-red-50 text-[#DC2626] border-red-200';
     Icon = XCircle;
-  } else if (normalized === 'underreview' || normalized === 'pending') {
+  } else if (
+    normalized === 'underreview' ||
+    normalized === 'pending' ||
+    normalized === 'processing' ||
+    normalized === 'partial'
+  ) {
     badgeClass = 'bg-amber-50 text-[#D97706] border-amber-200';
     Icon = Clock;
   } else if (normalized === 'interviewscheduled' || normalized === 'scheduled' || normalized === 'issued') {
     badgeClass = 'bg-teal-50 text-[#075E46] border-teal-200';
     Icon = CheckCircle2;
+  } else if (
+    normalized === 'draft' ||
+    normalized === 'closed' ||
+    normalized === 'archived' ||
+    normalized === 'dismissed' ||
+    normalized === 'insufficient'
+  ) {
+    badgeClass = 'bg-slate-100 text-slate-700 border-slate-200';
+    Icon = Clock;
   }
 
   return (
@@ -283,6 +306,23 @@ export function CardListSkeleton({ count = 3 }: { count?: number }) {
             <div className="h-6 w-16 rounded-lg bg-[#E8F4EE]" />
             <div className="h-6 w-20 rounded-lg bg-[#E8F4EE]" />
           </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function TableSkeleton({ rows = 5 }: { rows?: number }) {
+  return (
+    <div className="divide-y divide-[#DDE7E1]">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="flex items-center justify-between gap-4 px-5 py-4 animate-pulse">
+          <div className="space-y-2 flex-1">
+            <div className="h-4 w-48 rounded bg-[#E8F4EE]" />
+            <div className="h-3 w-32 rounded bg-[#F5F8F6]" />
+          </div>
+          <div className="h-5 w-20 rounded-full bg-[#E8F4EE]" />
+          <div className="h-8 w-20 rounded-xl bg-[#F5F8F6]" />
         </div>
       ))}
     </div>

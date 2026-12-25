@@ -333,10 +333,8 @@ export function CandidateLayout() {
           </div>
         </header>
 
-        <main className="flex-1 p-5 sm:p-7 lg:p-8">
-          <div className="mx-auto max-w-7xl">
-            <Outlet />
-          </div>
+        <main className="w-full min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <Outlet />
         </main>
       </div>
     </div>
