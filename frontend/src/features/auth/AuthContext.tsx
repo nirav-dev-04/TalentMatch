@@ -1,5 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { apiClient, setAccessToken } from '../../services/api';
 import type { AuthResponse, LoginPayload, RegisterPayload, User, UserRole } from '../../types/auth';
 
@@ -67,24 +75,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  // Monotonically incremented on login/register/logout so stale async refresh responses
+  // (e.g. StrictMode double-mount or an in-flight refresh during logout) cannot restore an old session.
+  const sessionEpochRef = useRef(0);
 
   useEffect(() => {
     let isMounted = true;
+    const epochAtStart = sessionEpochRef.current;
 
     async function restoreSession() {
       try {
         const response = await apiClient.post<AuthResponse>('/api/auth/refresh', {});
-        if (isMounted) {
-          if (isValidUserRole(response.data.user?.role)) {
-            setAccessToken(response.data.accessToken);
-            setUser(response.data.user);
-          } else {
-            setAccessToken(null);
-            setUser(null);
-          }
+        if (!isMounted || sessionEpochRef.current !== epochAtStart) {
+          return;
+        }
+        if (isValidUserRole(response.data.user?.role)) {
+          setAccessToken(response.data.accessToken);
+          setUser(response.data.user);
+        } else {
+          setAccessToken(null);
+          setUser(null);
         }
       } catch {
-        if (isMounted) {
+        if (isMounted && sessionEpochRef.current === epochAtStart) {
           setAccessToken(null);
           setUser(null);
         }
@@ -102,7 +115,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (payload: LoginPayload): Promise<User> => {
+    const epoch = ++sessionEpochRef.current;
     const response = await apiClient.post<AuthResponse>('/api/auth/login', payload);
+    if (sessionEpochRef.current !== epoch) {
+      throw new Error('Authentication was superseded by a newer session action.');
+    }
     if (!isValidUserRole(response.data.user?.role)) {
       setAccessToken(null);
       setUser(null);
@@ -114,7 +131,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const register = useCallback(async (payload: RegisterPayload): Promise<User> => {
+    const epoch = ++sessionEpochRef.current;
     const response = await apiClient.post<AuthResponse>('/api/auth/register', payload);
+    if (sessionEpochRef.current !== epoch) {
+      throw new Error('Registration was superseded by a newer session action.');
+    }
     if (!isValidUserRole(response.data.user?.role)) {
       setAccessToken(null);
       setUser(null);
@@ -126,14 +147,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    sessionEpochRef.current += 1;
+    setAccessToken(null);
+    setUser(null);
+    await queryClient.cancelQueries();
+    queryClient.clear();
     try {
       await apiClient.post('/api/auth/logout', {});
     } catch {
-      // Clear local session even if server logout call fails
-    } finally {
-      setAccessToken(null);
-      setUser(null);
-      queryClient.clear();
+      // Local session & React Query cache are already cleared even if network logout fails.
     }
   }, [queryClient]);
 

@@ -45,7 +45,7 @@ import { RecruiterJobsPage } from './pages/recruiter/RecruiterJobsPage';
 import { RecruiterJobMatchingPage } from './pages/recruiter/RecruiterJobMatchingPage';
 import { RecruiterJobWizardPage } from './pages/recruiter/RecruiterJobWizardPage';
 import { RecruiterPipelinePage } from './pages/recruiter/RecruiterPipelinePage';
-import { ProtectedRoute, PublicOnlyRoute, RoleGuard } from './routes/ProtectedRoute';
+import { ProtectedRoute, RoleAuthRoute, RoleGuard } from './routes/ProtectedRoute';
 
 const queryClient = new QueryClient();
 
@@ -64,16 +64,25 @@ export function App() {
 
             <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
-            <Route element={<PublicOnlyRoute />}>
+            <Route element={<RoleAuthRoute />}>
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
-              <Route path="/candidate/login" element={<LoginPage requiredRole="Candidate" />} />
-              <Route path="/candidate/register" element={<RegisterPage fixedRole="Candidate" />} />
-              <Route path="/recruiter/login" element={<LoginPage requiredRole="Recruiter" />} />
-              <Route path="/recruiter/register" element={<RegisterPage fixedRole="Recruiter" />} />
-              <Route path="/admin/login" element={<AdminLoginPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
+            </Route>
+
+            <Route element={<RoleAuthRoute targetRole="Candidate" />}>
+              <Route path="/candidate/login" element={<LoginPage requiredRole="Candidate" />} />
+              <Route path="/candidate/register" element={<RegisterPage fixedRole="Candidate" />} />
+            </Route>
+
+            <Route element={<RoleAuthRoute targetRole="Recruiter" />}>
+              <Route path="/recruiter/login" element={<LoginPage requiredRole="Recruiter" />} />
+              <Route path="/recruiter/register" element={<RegisterPage fixedRole="Recruiter" />} />
+            </Route>
+
+            <Route element={<RoleAuthRoute targetRole="Admin" />}>
+              <Route path="/admin/login" element={<AdminLoginPage />} />
             </Route>
 
             <Route element={<ProtectedRoute allowedRoles={['Candidate']} />}>
