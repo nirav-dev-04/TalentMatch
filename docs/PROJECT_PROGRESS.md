@@ -70,7 +70,7 @@
   - Replaced `PublicOnlyRoute` with `RoleAuthRoute` in `ProtectedRoute.tsx` and `App.tsx`, displaying an explicit **Switch to [Portal]?** confirmation dialog (`Sign Out & Continue` / `Cancel`) when an authenticated user visits a different portal's auth route.
   - Hardened `AuthContext.tsx` with a monotonic `sessionEpochRef` guard (preventing stale `/api/auth/refresh` responses from restoring a previous session after logout/login), `isValidUserRole`, `isPermittedReturnUrl`, safe `default: '/'` in `getDashboardPathForRole`, and `queryClient.cancelQueries()` + `queryClient.clear()` in `logout()`.
   - Updated `PublicHeader.tsx` so authenticated Admins see an `Admin Session` menu (`Switch to Candidate Portal`, `Switch to Recruiter Portal`, `Sign Out`) instead of a generic `Go to Dashboard` button, while Candidates/Recruiters see their respective dashboard + `Sign Out`.
-  - Added Vitest + React Testing Library regression suite (`frontend/src/routes/__tests__/AuthRouting.test.tsx`, 7/7 passing) and verified live browser behavior across `/`, `/candidate/login`, `/recruiter/login`, `/admin/dashboard` → `/admin/login`, `/candidate/register`, and `/recruiter/register`.
+  - Added Vitest + React Testing Library regression suite (`frontend/src/routes/__tests__/AuthRouting.test.tsx`) and refined authentication UI: removed the 3-tab login switcher and public Admin links from Candidate/Recruiter login & registration, routed `/login` → `/candidate/login` and `/register` → `/candidate/register`, and replaced the large `PasswordStrengthIndicator` card on registration with a compact 1-line password policy helper matching the backend Identity rules.
 
 ## Pending Tasks
 - **Phase 10: Testing and Deployment Preparation**

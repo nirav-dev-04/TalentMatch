@@ -24,7 +24,7 @@ const loginSchema = z.object({
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
-export function LoginPage({ requiredRole }: { requiredRole?: 'Candidate' | 'Recruiter' }) {
+export function LoginPage({ requiredRole = 'Candidate' }: { requiredRole?: 'Candidate' | 'Recruiter' }) {
   const { login, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -55,13 +55,13 @@ export function LoginPage({ requiredRole }: { requiredRole?: 'Candidate' | 'Recr
     try {
       const user = await login(values);
 
-      if (requiredRole && user.role !== requiredRole) {
+      if (user.role !== requiredRole) {
         const correctPath = getLoginPathForRole(user.role);
         await logout();
         setApiError(
           `This account is registered as ${user.role}. Please sign in through the ${user.role} login portal.`
         );
-        setMismatchLoginPath(correctPath);
+        setMismatchLoginPath(user.role === 'Admin' ? null : correctPath);
         return;
       }
 
@@ -76,26 +76,11 @@ export function LoginPage({ requiredRole }: { requiredRole?: 'Candidate' | 'Recr
     }
   };
 
-  const heading =
-    requiredRole === 'Candidate'
-      ? 'Candidate Sign In'
-      : requiredRole === 'Recruiter'
-        ? 'Recruiter Sign In'
-        : 'Welcome back';
-
-  const subtitle =
-    requiredRole === 'Candidate'
-      ? 'Sign in to manage your profile, resumes, AI matches, and job applications.'
-      : requiredRole === 'Recruiter'
-        ? 'Sign in to manage job postings, AI candidate matching, and hiring pipelines.'
-        : 'Sign in to continue to your TalentMatch workspace.';
-
-  const registerPath =
-    requiredRole === 'Candidate'
-      ? '/candidate/register'
-      : requiredRole === 'Recruiter'
-        ? '/recruiter/register'
-        : '/register';
+  const isRecruiter = requiredRole === 'Recruiter';
+  const heading = isRecruiter ? 'Recruiter Sign In' : 'Candidate Sign In';
+  const subtitle = isRecruiter
+    ? 'Sign in to manage job postings, AI candidate matching, and hiring pipelines.'
+    : 'Sign in to manage your profile, resumes, AI matches, and job applications.';
 
   return (
     <AuthLayout visualMode="login">
@@ -104,39 +89,6 @@ export function LoginPage({ requiredRole }: { requiredRole?: 'Candidate' | 'Recr
           <div className="hidden lg:block pb-2">
             <TalentMatchLogo variant="light" size="sm" />
           </div>
-
-          {/* Portal Switcher */}
-          <div className="inline-flex rounded-xl border border-[#DDE7E1] bg-[#F5F8F6] p-1 text-xs font-semibold">
-            <Link
-              to="/login"
-              className={`rounded-lg px-2.5 py-1 transition-colors ${
-                !requiredRole ? 'bg-white text-[#075E46] shadow-xs' : 'text-[#64746C] hover:text-[#172B24]'
-              }`}
-            >
-              General
-            </Link>
-            <Link
-              to="/candidate/login"
-              className={`rounded-lg px-2.5 py-1 transition-colors ${
-                requiredRole === 'Candidate'
-                  ? 'bg-white text-[#075E46] shadow-xs'
-                  : 'text-[#64746C] hover:text-[#172B24]'
-              }`}
-            >
-              Candidate
-            </Link>
-            <Link
-              to="/recruiter/login"
-              className={`rounded-lg px-2.5 py-1 transition-colors ${
-                requiredRole === 'Recruiter'
-                  ? 'bg-white text-[#075E46] shadow-xs'
-                  : 'text-[#64746C] hover:text-[#172B24]'
-              }`}
-            >
-              Recruiter
-            </Link>
-          </div>
-
           <h1 className="font-heading text-2xl font-extrabold tracking-tight text-[#172B24] sm:text-3xl">
             {heading}
           </h1>
@@ -207,17 +159,23 @@ export function LoginPage({ requiredRole }: { requiredRole?: 'Candidate' | 'Recr
           </motion.button>
         </form>
 
-        <div className="space-y-2 text-center text-sm text-[#64746C]">
+        <div className="space-y-2 border-t border-[#DDE7E1] pt-4 text-center text-sm text-[#64746C]">
           <p>
-            Don&apos;t have an account?{' '}
-            <Link to={registerPath} className="font-semibold text-[#075E46] hover:underline">
-              Create an account
+            {isRecruiter ? "Don't have a recruiter account?" : "Don't have an account?"}{' '}
+            <Link
+              to={isRecruiter ? '/recruiter/register' : '/candidate/register'}
+              className="font-semibold text-[#075E46] hover:underline"
+            >
+              {isRecruiter ? 'Create Recruiter Account' : 'Create an account'}
             </Link>
           </p>
           <p className="text-xs">
-            Platform administrator?{' '}
-            <Link to="/admin/login" className="font-semibold text-[#172B24] hover:text-[#075E46] hover:underline">
-              Admin Sign In
+            {isRecruiter ? 'Looking for a job?' : 'Looking to hire?'}{' '}
+            <Link
+              to={isRecruiter ? '/candidate/login' : '/recruiter/login'}
+              className="font-semibold text-[#172B24] hover:text-[#075E46] hover:underline"
+            >
+              {isRecruiter ? 'Sign in as a candidate' : 'Sign in as a recruiter'}
             </Link>
           </p>
         </div>

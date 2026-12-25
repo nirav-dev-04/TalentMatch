@@ -64,9 +64,10 @@ export function App() {
 
             <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
+            <Route path="/login" element={<Navigate to="/candidate/login" replace />} />
+            <Route path="/register" element={<Navigate to="/candidate/register" replace />} />
+
             <Route element={<RoleAuthRoute />}>
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
             </Route>

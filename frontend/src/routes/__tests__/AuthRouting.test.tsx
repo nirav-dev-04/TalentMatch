@@ -11,6 +11,7 @@ import {
   isValidUserRole,
 } from '../../features/auth/AuthContext';
 import { LoginPage } from '../../pages/auth/LoginPage';
+import { RegisterPage } from '../../pages/auth/RegisterPage';
 import { AdminLoginPage } from '../../pages/auth/AdminLoginPage';
 import { UnauthorizedPage } from '../../pages/UnauthorizedPage';
 import { apiClient } from '../../services/api';
@@ -53,9 +54,11 @@ function renderWithRoutes(initialEntries: string[]) {
             </Route>
             <Route element={<RoleAuthRoute targetRole="Candidate" />}>
               <Route path="/candidate/login" element={<LoginPage requiredRole="Candidate" />} />
+              <Route path="/candidate/register" element={<RegisterPage fixedRole="Candidate" />} />
             </Route>
             <Route element={<RoleAuthRoute targetRole="Recruiter" />}>
               <Route path="/recruiter/login" element={<LoginPage requiredRole="Recruiter" />} />
+              <Route path="/recruiter/register" element={<RegisterPage fixedRole="Recruiter" />} />
             </Route>
             <Route element={<RoleAuthRoute targetRole="Admin" />}>
               <Route path="/admin/login" element={<AdminLoginPage />} />
@@ -84,15 +87,44 @@ describe('Auth & Role-Based Routing', () => {
     vi.clearAllMocks();
   });
 
-  it('shows Sign In and Get Started on homepage when unauthenticated', async () => {
+  it('shows Sign In (/candidate/login) and Get Started (/candidate/register) on homepage when unauthenticated', async () => {
     mockedPost.mockRejectedValueOnce(new Error('401'));
     renderWithRoutes(['/']);
 
     await waitFor(() => {
-      expect(screen.getByText('Sign In')).toBeInTheDocument();
-      expect(screen.getByText('Get Started')).toBeInTheDocument();
+      const signIn = screen.getByText('Sign In').closest('a');
+      const getStarted = screen.getByText('Get Started').closest('a');
+      expect(signIn).toHaveAttribute('href', '/candidate/login');
+      expect(getStarted).toHaveAttribute('href', '/candidate/register');
     });
     expect(screen.queryByText('Go to Dashboard')).not.toBeInTheDocument();
+  });
+
+  it('removes login tabs and admin links from Candidate/Recruiter login and removes password strength box from registration', async () => {
+    mockedPost.mockRejectedValueOnce(new Error('401'));
+    renderWithRoutes(['/candidate/login']);
+
+    await waitFor(() => {
+      expect(screen.getByText('Candidate Sign In')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('General')).not.toBeInTheDocument();
+    expect(screen.queryByText('Admin Sign In')).not.toBeInTheDocument();
+    expect(screen.getByText('Sign in as a recruiter').closest('a')).toHaveAttribute(
+      'href',
+      '/recruiter/login'
+    );
+
+    vi.clearAllMocks();
+    mockedPost.mockRejectedValueOnce(new Error('401'));
+    renderWithRoutes(['/candidate/register']);
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Create Candidate Account' })).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Password strength')).not.toBeInTheDocument();
+    expect(
+      screen.getByText('Use 8+ characters, including uppercase, lowercase, a number, and a special character.')
+    ).toBeInTheDocument();
   });
 
   it('shows Admin Session menu (never generic Go to Dashboard) when Admin is signed in on homepage', async () => {

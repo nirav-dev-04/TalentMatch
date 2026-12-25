@@ -34,7 +34,7 @@ export function FinalCtaSection() {
               Explore Jobs
             </Link>
             <Link
-              to="/register"
+              to="/recruiter/register"
               className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-[#102C24] px-6 py-3.5 text-sm font-semibold text-white transition-all hover:bg-[#0D8A62] active:scale-[0.98]"
             >
               Start Hiring

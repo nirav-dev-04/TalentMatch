@@ -175,14 +175,14 @@ export function PublicHeader() {
     return (
       <div className={`flex ${isMobile ? 'flex-col' : 'items-center'} gap-2.5`}>
         <Link
-          to="/login"
+          to="/candidate/login"
           onClick={() => setMobileOpen(false)}
           className="rounded-xl border border-[#DDE7E1] bg-white px-4 py-2 text-center text-sm font-medium text-[#172B24] transition-colors hover:bg-[#F5F8F6]"
         >
           Sign In
         </Link>
         <Link
-          to="/register"
+          to="/candidate/register"
           onClick={() => setMobileOpen(false)}
           className="rounded-xl bg-[#075E46] px-4 py-2 text-center text-sm font-semibold text-white transition-all hover:bg-[#0D8A62] active:scale-[0.98]"
         >
