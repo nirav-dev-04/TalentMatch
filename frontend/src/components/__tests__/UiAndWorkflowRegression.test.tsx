@@ -421,22 +421,38 @@ describe('Phase 9.9 UI & Workflow Regression Tests', () => {
     expect(onClearAll).toHaveBeenCalledTimes(1);
   });
 
-  it('removes sidebar collapse/expand toggle across Candidate, Recruiter, and Admin layouts while keeping mobile menu', () => {
+  it('relocates sidebar toggle to top header and persists per-role collapsed preference across Candidate, Recruiter, and Admin layouts', () => {
+    window.localStorage.clear();
+
     const { unmount: unmountCandidate } = renderWithProviders(<CandidateLayout />, '/candidate/dashboard');
-    expect(screen.queryByRole('button', { name: /collapse sidebar|expand sidebar/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Open navigation/i })).toBeInTheDocument();
+    const candToggle = screen.getByRole('button', { name: 'Collapse sidebar' });
+    expect(candToggle.closest('header')).not.toBeNull();
+    expect(candToggle.closest('aside')).toBeNull();
     expect(screen.getAllByRole('link', { name: /Find Jobs/i }).length).toBeGreaterThan(0);
+
+    fireEvent.click(candToggle);
+    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toBeInTheDocument();
+    expect(window.localStorage.getItem('talentmatch_sidebar_collapsed_candidate')).toBe('true');
     unmountCandidate();
 
+    // Re-mount CandidateLayout -> restores persisted collapsed state
+    const { unmount: unmountCandidate2 } = renderWithProviders(<CandidateLayout />, '/candidate/jobs');
+    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toBeInTheDocument();
+    unmountCandidate2();
+
+    // RecruiterLayout has independent preference (defaults to expanded)
     const { unmount: unmountRecruiter } = renderWithProviders(<RecruiterLayout />, '/recruiter/dashboard');
-    expect(screen.queryByRole('button', { name: /collapse sidebar|expand sidebar/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Open navigation menu/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Job Management/i })).toBeInTheDocument();
+    const recToggle = screen.getByRole('button', { name: 'Collapse sidebar' });
+    expect(recToggle.closest('header')).not.toBeNull();
+    fireEvent.click(recToggle);
+    expect(window.localStorage.getItem('talentmatch_sidebar_collapsed_recruiter')).toBe('true');
     unmountRecruiter();
 
+    // AdminLayout has independent preference (defaults to expanded)
     renderWithProviders(<AdminLayout />, '/admin/dashboard');
-    expect(screen.queryByRole('button', { name: /collapse sidebar|expand sidebar/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Open navigation menu/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Companies/i })).toBeInTheDocument();
+    const adminToggle = screen.getByRole('button', { name: 'Collapse sidebar' });
+    expect(adminToggle.closest('header')).not.toBeNull();
+    fireEvent.click(adminToggle);
+    expect(window.localStorage.getItem('talentmatch_sidebar_collapsed_admin')).toBe('true');
   });
 });
