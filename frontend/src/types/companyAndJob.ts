@@ -160,6 +160,13 @@ export interface PagedResult<T> {
   totalPages: number;
 }
 
+export interface PublicJobSuggestions {
+  jobTitles: string[];
+  skills: string[];
+  companies: string[];
+  locations: string[];
+}
+
 export interface SavedJob {
   jobId: string;
   savedAt: string;

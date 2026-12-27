@@ -119,6 +119,18 @@ public class JobsController : ApiControllerBase
         return Ok(result);
     }
 
+    [HttpGet("api/jobs/suggestions")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(PublicJobSuggestionsDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetPublicJobSuggestions(
+        [FromQuery] string? q,
+        [FromQuery] int limit = 8,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _jobService.GetPublicJobSuggestionsAsync(q, limit, cancellationToken);
+        return Ok(result);
+    }
+
     [HttpGet("api/jobs/{id:guid}")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(PublicJobDto), StatusCodes.Status200OK)]

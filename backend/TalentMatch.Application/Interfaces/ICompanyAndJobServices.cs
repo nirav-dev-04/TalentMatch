@@ -52,6 +52,10 @@ public interface IJobService
         PublicJobSearchQuery query,
         Guid? candidateUserId = null,
         CancellationToken cancellationToken = default);
+    Task<PublicJobSuggestionsDto> GetPublicJobSuggestionsAsync(
+        string? q,
+        int limit = 8,
+        CancellationToken cancellationToken = default);
     Task<Result<PublicJobDto>> GetPublicJobByIdAsync(
         Guid jobId,
         Guid? candidateUserId = null,

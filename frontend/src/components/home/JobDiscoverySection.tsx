@@ -1,13 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Briefcase, Building2, CheckCircle2, MapPin, Search } from 'lucide-react';
+import { ArrowRight, Briefcase, Building2, CheckCircle2, MapPin } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { saveRecentJobSearch } from '../../hooks/useJobSuggestions';
 import { jobService } from '../../services/jobService';
+import { JobSearchBar } from '../jobs/JobSearchBar';
 import { CardListSkeleton, ErrorState } from '../ui/EmeraldPrimitives';
 
 const quickFilters = [
-  { label: 'Remote', param: 'workMode=Remote' },
-  { label: 'Full-Time', param: 'jobType=FullTime' },
+  { label: 'Remote', param: 'workModes=Remote' },
+  { label: 'Full-Time', param: 'jobTypes=FullTime' },
   { label: 'ASP.NET Core', param: 'skills=ASP.NET Core' },
   { label: 'React', param: 'skills=React' },
 ];
@@ -16,6 +18,7 @@ export function JobDiscoverySection() {
   const navigate = useNavigate();
   const [keyword, setKeyword] = useState('');
   const [location, setLocation] = useState('');
+  const [remoteSelected, setRemoteSelected] = useState(false);
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['landing-featured-jobs'],
@@ -26,16 +29,25 @@ export function JobDiscoverySection() {
   const handleSearch = (e: FormEvent) => {
     e.preventDefault();
     const params = new URLSearchParams();
-    if (keyword.trim()) params.set('q', keyword.trim());
-    if (location.trim()) params.set('location', location.trim());
+    if (keyword.trim()) {
+      params.set('q', keyword.trim());
+      saveRecentJobSearch(keyword.trim());
+    }
+    if (location.trim()) {
+      params.set('location', location.trim());
+    }
+    if (remoteSelected) {
+      params.set('workModes', 'Remote');
+    }
     const qs = params.toString();
     navigate(qs ? `/jobs?${qs}` : '/jobs');
   };
 
+  const jobsCount = data?.items.length ?? 0;
+
   return (
     <section className="border-b border-[#DDE7E1] bg-white py-12 sm:py-16">
       <div className="mx-auto max-w-[1360px] space-y-8 px-4 sm:px-6 lg:px-8">
-        {/* Search Bar Header */}
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-[#075E46]">
@@ -54,41 +66,23 @@ export function JobDiscoverySection() {
           </Link>
         </div>
 
-        {/* Functional Dual-Input Search Form */}
-        <form
-          onSubmit={handleSearch}
-          className="flex flex-col gap-2.5 rounded-2xl border border-[#DDE7E1] bg-[#F7F7F2] p-2.5 sm:flex-row sm:items-center"
-        >
-          <div className="relative flex-1 rounded-xl bg-white border border-[#DDE7E1]">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64746C]" />
-            <input
-              type="text"
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              placeholder="Job title, skill, or keyword"
-              aria-label="Job title, skill, or keyword"
-              className="h-12 w-full rounded-xl bg-transparent pl-10 pr-3.5 text-sm text-[#172720] placeholder:text-[#64746C] focus:outline-none"
-            />
-          </div>
-          <div className="relative sm:w-64 rounded-xl bg-white border border-[#DDE7E1]">
-            <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64746C]" />
-            <input
-              type="text"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              placeholder="City or remote"
-              aria-label="Location"
-              className="h-12 w-full rounded-xl bg-transparent pl-10 pr-3.5 text-sm text-[#172720] placeholder:text-[#64746C] focus:outline-none"
-            />
-          </div>
-          <button
-            type="submit"
-            className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#075E46] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#16866A] cursor-pointer"
-          >
-            <Search className="h-4 w-4" />
-            Search Jobs
-          </button>
-        </form>
+        {/* Intelligent Autocomplete Search Bar */}
+        <div className="rounded-2xl border border-[#DDE7E1] bg-[#F7F7F2] p-2.5">
+          <JobSearchBar
+            keyword={keyword}
+            location={location}
+            onKeywordChange={setKeyword}
+            onLocationChange={(val) => {
+              setLocation(val);
+              if (val.trim()) setRemoteSelected(false);
+            }}
+            onSelectRemote={() => {
+              setRemoteSelected(true);
+              navigate('/jobs?workModes=Remote');
+            }}
+            onSubmit={handleSearch}
+          />
+        </div>
 
         {/* Quick Filters */}
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -104,7 +98,7 @@ export function JobDiscoverySection() {
           ))}
         </div>
 
-        {/* Live Featured Published Openings (Real API Data) */}
+        {/* Live Featured Published Openings (Real API Data, adaptive layout) */}
         {isLoading ? (
           <CardListSkeleton count={1} />
         ) : isError ? (
@@ -112,7 +106,7 @@ export function JobDiscoverySection() {
             message="Unable to load current job openings right now."
             onRetry={() => void refetch()}
           />
-        ) : !data || data.items.length === 0 ? (
+        ) : !data || jobsCount === 0 ? (
           <div className="rounded-2xl border border-[#DDE7E1] bg-[#F7F7F2] p-8 text-center">
             <Briefcase className="mx-auto h-7 w-7 text-[#075E46]" />
             <p className="mt-2 font-heading text-base font-bold text-[#172720]">
@@ -123,7 +117,15 @@ export function JobDiscoverySection() {
             </p>
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-3">
+          <div
+            className={`grid gap-4 ${
+              jobsCount === 1
+                ? 'grid-cols-1 max-w-2xl'
+                : jobsCount === 2
+                  ? 'md:grid-cols-2'
+                  : 'md:grid-cols-3'
+            }`}
+          >
             {data.items.map((job) => (
               <Link
                 key={job.id}

@@ -142,14 +142,25 @@ public sealed class PublicJobSearchQuery
     public string? Skills { get; set; }
     public string? Location { get; set; }
     public JobType? JobType { get; set; }
+    public string? JobTypes { get; set; }
     public WorkMode? WorkMode { get; set; }
+    public string? WorkModes { get; set; }
     public ExperienceLevel? ExperienceLevel { get; set; }
+    public string? ExperienceLevels { get; set; }
+    public int? PostedWithinDays { get; set; }
     public decimal? MinSalary { get; set; }
     public decimal? MaxSalary { get; set; }
+    public SalaryPeriod? SalaryPeriod { get; set; }
     public string? SortBy { get; set; } = "latest";
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 12;
 }
+
+public sealed record PublicJobSuggestionsDto(
+    IReadOnlyList<string> JobTitles,
+    IReadOnlyList<string> Skills,
+    IReadOnlyList<string> Companies,
+    IReadOnlyList<string> Locations);
 
 public sealed record SavedJobDto(
     Guid JobId,

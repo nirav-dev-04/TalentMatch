@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   CardListSkeleton,
   ErrorState,
@@ -36,6 +36,8 @@ import type { JobReportReason } from '../../types/phase8';
 
 export function JobDetailsPage({ isPublic = false }: { isPublic?: boolean }) {
   const { id } = useParams<{ id: string }>();
+  const location = useLocation();
+  const returnSearch = (location.state as { returnSearch?: string } | null)?.returnSearch;
   const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -134,6 +136,7 @@ export function JobDetailsPage({ isPublic = false }: { isPublic?: boolean }) {
   });
 
   const backPath = isPublic ? '/jobs' : '/candidate/jobs';
+  const backTarget = returnSearch ? `${backPath}?${returnSearch}` : backPath;
   const existingAppId = applySuccessId ?? job?.existingApplicationId;
   const isAlreadyApplied = Boolean(
     existingAppId && (applySuccessId || job?.existingApplicationStatus !== 'Withdrawn')
@@ -155,11 +158,11 @@ export function JobDetailsPage({ isPublic = false }: { isPublic?: boolean }) {
   ) : (
     <div className="space-y-6">
       <Link
-        to={backPath}
+        to={backTarget}
         className="inline-flex items-center gap-1.5 text-sm font-medium text-[#64746C] hover:text-[#075E46]"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to Jobs
+        Back to Search Results
       </Link>
 
       {applySuccessId && (

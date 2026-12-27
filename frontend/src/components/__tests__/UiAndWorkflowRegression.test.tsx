@@ -5,6 +5,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '../ui/ToastContext';
 import { ConfirmationDialog, SemanticStatusBadge } from '../ui/EmeraldPrimitives';
+import { JobTitleAutocomplete } from '../jobs/JobTitleAutocomplete';
+import { LocationAutocomplete } from '../jobs/LocationAutocomplete';
 import { JobSearchPage } from '../../pages/jobs/JobSearchPage';
 import { CandidateApplicationDetailsPage } from '../../pages/candidate/CandidateApplicationDetailsPage';
 import { jobService } from '../../services/jobService';
@@ -22,6 +24,12 @@ vi.mock('../../features/auth/AuthContext', () => ({
 vi.mock('../../services/jobService', () => ({
   jobService: {
     searchPublicJobs: vi.fn(),
+    getPublicJobSuggestions: vi.fn().mockResolvedValue({
+      jobTitles: ['ASP.NET Core Developer', 'ASP.NET MVC Developer'],
+      skills: ['ASP.NET Core'],
+      companies: ['TechNova'],
+      locations: ['Gandhinagar'],
+    }),
     saveJob: vi.fn(),
     removeSavedJob: vi.fn(),
   },
@@ -136,7 +144,7 @@ describe('Phase 9.9 UI & Workflow Regression Tests', () => {
       expect(screen.getByText('No published jobs available')).toBeInTheDocument();
     });
 
-    // Click C# shortcut chip
+    // Click C# shortcut chip in sidebar
     mockedSearch.mockResolvedValueOnce({
       items: [],
       totalCount: 0,
@@ -144,11 +152,55 @@ describe('Phase 9.9 UI & Workflow Regression Tests', () => {
       pageSize: 10,
       totalPages: 0,
     });
-    fireEvent.click(screen.getByRole('button', { name: 'C#' }));
+    const csharpButtons = screen.getAllByRole('button', { name: 'C#' });
+    fireEvent.click(csharpButtons[0]);
 
     await waitFor(() => {
       expect(screen.getByText('Skills: C#')).toBeInTheDocument();
     });
+  });
+
+  it('supports keyboard-navigable job title autocomplete suggestions', async () => {
+    const onChange = vi.fn();
+    renderWithProviders(<JobTitleAutocomplete value="Asp" onChange={onChange} />);
+
+    const input = screen.getByRole('combobox', { name: /Job title, skill, or keyword/i });
+    fireEvent.focus(input);
+
+    await waitFor(() => {
+      expect(screen.getAllByRole('option').length).toBeGreaterThan(0);
+    });
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(onChange).toHaveBeenCalledWith('ASP.NET Core Developer');
+  });
+
+  it('displays Indian cities including Gujarat & aliases in LocationAutocomplete', async () => {
+    const onChange = vi.fn();
+    const onSelectRemote = vi.fn();
+    renderWithProviders(
+      <LocationAutocomplete value="A" onChange={onChange} onSelectRemote={onSelectRemote} />
+    );
+
+    const input = screen.getByRole('combobox', { name: /City or location/i });
+    fireEvent.focus(input);
+
+    await waitFor(() => {
+      const options = screen.getAllByRole('option');
+      const labels = options.map((o) => o.textContent ?? '');
+      expect(labels.some((l) => /Ahmedabad, Gujarat/i.test(l))).toBe(true);
+      expect(labels.some((l) => /Amreli, Gujarat/i.test(l))).toBe(true);
+      expect(labels.some((l) => /Ajmer, Rajasthan/i.test(l))).toBe(true);
+    });
+
+    const ahmedabadOpt = screen
+      .getAllByRole('option')
+      .find((o) => /Ahmedabad, Gujarat/i.test(o.textContent ?? ''));
+    expect(ahmedabadOpt).toBeDefined();
+    fireEvent.mouseDown(ahmedabadOpt!);
+    expect(onChange).toHaveBeenCalledWith('Ahmedabad');
   });
 
   it('shows Withdraw vs Reapply actions accurately in CandidateApplicationDetailsPage', async () => {

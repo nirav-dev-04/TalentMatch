@@ -390,15 +390,68 @@ public sealed class JobService : IJobService
         {
             dbQuery = dbQuery.Where(j => j.JobType == query.JobType.Value);
         }
+        else if (!string.IsNullOrWhiteSpace(query.JobTypes))
+        {
+            var parsedTypes = query.JobTypes
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(v => Enum.TryParse<JobType>(v, true, out var parsed) ? parsed : (JobType?)null)
+                .Where(v => v.HasValue)
+                .Select(v => v!.Value)
+                .Distinct()
+                .ToList();
+            if (parsedTypes.Count > 0)
+            {
+                dbQuery = dbQuery.Where(j => parsedTypes.Contains(j.JobType));
+            }
+        }
 
         if (query.WorkMode.HasValue)
         {
             dbQuery = dbQuery.Where(j => j.WorkMode == query.WorkMode.Value);
         }
+        else if (!string.IsNullOrWhiteSpace(query.WorkModes))
+        {
+            var parsedModes = query.WorkModes
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(v => Enum.TryParse<WorkMode>(v, true, out var parsed) ? parsed : (WorkMode?)null)
+                .Where(v => v.HasValue)
+                .Select(v => v!.Value)
+                .Distinct()
+                .ToList();
+            if (parsedModes.Count > 0)
+            {
+                dbQuery = dbQuery.Where(j => parsedModes.Contains(j.WorkMode));
+            }
+        }
 
         if (query.ExperienceLevel.HasValue)
         {
             dbQuery = dbQuery.Where(j => j.ExperienceLevel == query.ExperienceLevel.Value);
+        }
+        else if (!string.IsNullOrWhiteSpace(query.ExperienceLevels))
+        {
+            var parsedLevels = query.ExperienceLevels
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(v => Enum.TryParse<ExperienceLevel>(v, true, out var parsed) ? parsed : (ExperienceLevel?)null)
+                .Where(v => v.HasValue)
+                .Select(v => v!.Value)
+                .Distinct()
+                .ToList();
+            if (parsedLevels.Count > 0)
+            {
+                dbQuery = dbQuery.Where(j => parsedLevels.Contains(j.ExperienceLevel));
+            }
+        }
+
+        if (query.PostedWithinDays.HasValue && query.PostedWithinDays.Value > 0)
+        {
+            var cutoff = now.AddDays(-Math.Clamp(query.PostedWithinDays.Value, 1, 365));
+            dbQuery = dbQuery.Where(j => (j.PublishedAt ?? j.CreatedAt) >= cutoff);
+        }
+
+        if (query.SalaryPeriod.HasValue)
+        {
+            dbQuery = dbQuery.Where(j => j.SalaryPeriod == query.SalaryPeriod.Value);
         }
 
         if (query.MinSalary.HasValue)
@@ -449,6 +502,44 @@ public sealed class JobService : IJobService
         var items = jobs.Select(j => MapPublicJobDto(j, savedIds.Contains(j.Id))).ToList();
 
         return new PagedResult<PublicJobDto>(items, safePage, safeSize, total);
+    }
+
+    public async Task<PublicJobSuggestionsDto> GetPublicJobSuggestionsAsync(
+        string? q,
+        int limit = 8,
+        CancellationToken cancellationToken = default)
+    {
+        var now = DateTime.UtcNow;
+        var safeLimit = Math.Clamp(limit, 1, 12);
+        var term = q?.Trim().ToLowerInvariant() ?? string.Empty;
+
+        var eligibleJobs = _dbContext.Jobs
+            .AsNoTracking()
+            .Where(j =>
+                j.Status == JobStatus.Published &&
+                j.ModerationStatus == JobModerationStatus.Normal &&
+                j.Company.VerificationStatus == CompanyVerificationStatus.Verified &&
+                (j.ApplicationDeadline == null || j.ApplicationDeadline > now));
+
+        var titlesQuery = eligibleJobs.Select(j => j.Title);
+        var companiesQuery = eligibleJobs.Select(j => j.Company.Name);
+        var locationsQuery = eligibleJobs.Select(j => j.Location);
+        var skillsQuery = _dbContext.Skills.AsNoTracking().Select(s => s.Name);
+
+        if (!string.IsNullOrEmpty(term))
+        {
+            titlesQuery = titlesQuery.Where(t => t.ToLower().Contains(term));
+            companiesQuery = companiesQuery.Where(c => c.ToLower().Contains(term));
+            locationsQuery = locationsQuery.Where(l => l.ToLower().Contains(term));
+            skillsQuery = skillsQuery.Where(s => s.ToLower().Contains(term));
+        }
+
+        var jobTitles = await titlesQuery.Distinct().Take(safeLimit).ToListAsync(cancellationToken);
+        var companies = await companiesQuery.Distinct().Take(safeLimit).ToListAsync(cancellationToken);
+        var locations = await locationsQuery.Distinct().Take(safeLimit).ToListAsync(cancellationToken);
+        var skills = await skillsQuery.Distinct().Take(safeLimit).ToListAsync(cancellationToken);
+
+        return new PublicJobSuggestionsDto(jobTitles, skills, companies, locations);
     }
 
     public async Task<Result<PublicJobDto>> GetPublicJobByIdAsync(
