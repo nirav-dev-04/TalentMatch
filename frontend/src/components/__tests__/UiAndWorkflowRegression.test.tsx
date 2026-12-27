@@ -8,6 +8,7 @@ import { ConfirmationDialog, SemanticStatusBadge } from '../ui/EmeraldPrimitives
 import { JobTitleAutocomplete } from '../jobs/JobTitleAutocomplete';
 import { LocationAutocomplete } from '../jobs/LocationAutocomplete';
 import { JobSearchPage } from '../../pages/jobs/JobSearchPage';
+import { JobFiltersSidebar } from '../jobs/JobFiltersSidebar';
 import { CandidateApplicationDetailsPage } from '../../pages/candidate/CandidateApplicationDetailsPage';
 import { ProblemsSolutionsSection } from '../home/ProblemsSolutionsSection';
 import { ProductWorkflowSection } from '../home/ProductWorkflowSection';
@@ -156,7 +157,7 @@ describe('Phase 9.9 UI & Workflow Regression Tests', () => {
       expect(screen.getByText('No published jobs available')).toBeInTheDocument();
     });
 
-    // Click C# shortcut chip in sidebar
+    // Expand Skills category first, then click C# shortcut chip in sidebar
     mockedSearch.mockResolvedValueOnce({
       items: [],
       totalCount: 0,
@@ -164,7 +165,12 @@ describe('Phase 9.9 UI & Workflow Regression Tests', () => {
       pageSize: 10,
       totalPages: 0,
     });
-    const csharpButtons = screen.getAllByRole('button', { name: 'C#' });
+    const skillsAccordion = screen.getByRole('button', { name: /^Skills/i });
+    expect(skillsAccordion).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(skillsAccordion);
+    expect(skillsAccordion).toHaveAttribute('aria-expanded', 'true');
+
+    const csharpButtons = await screen.findAllByRole('button', { name: 'C#' });
     fireEvent.click(csharpButtons[0]);
 
     await waitFor(() => {
@@ -338,5 +344,77 @@ describe('Phase 9.9 UI & Workflow Regression Tests', () => {
     const stage6Btn = screen.getByRole('button', { name: /Stage 06/i });
     fireEvent.click(stage6Btn);
     expect(await screen.findByText(/Formal Offer Letter/i)).toBeInTheDocument();
+  });
+
+  it('starts all JobFiltersSidebar categories collapsed, preserves selections on collapse, and shows active count badges', async () => {
+    const onToggleWorkMode = vi.fn();
+    const onClearAll = vi.fn();
+
+    render(
+      <JobFiltersSidebar
+        skillsInput="C#, React"
+        onSkillsChange={vi.fn()}
+        companyInput=""
+        onCompanyChange={vi.fn()}
+        selectedWorkModes={['Remote', 'Hybrid']}
+        onToggleWorkMode={onToggleWorkMode}
+        selectedJobTypes={[]}
+        onToggleJobType={vi.fn()}
+        selectedExperienceLevels={[]}
+        onToggleExperienceLevel={vi.fn()}
+        postedWithinDays={7}
+        onPostedWithinDaysChange={vi.fn()}
+        salaryPeriod=""
+        onSalaryPeriodChange={vi.fn()}
+        minSalaryInput=""
+        onMinSalaryChange={vi.fn()}
+        activeFilterCount={5}
+        onClearAll={onClearAll}
+      />
+    );
+
+    const categories = [
+      'Work Mode',
+      'Employment Type',
+      'Experience Level',
+      'Date Posted',
+      'Skills',
+      'Salary & Company',
+    ];
+
+    for (const cat of categories) {
+      const btn = screen.getByRole('button', { name: new RegExp(`^${cat}`, 'i') });
+      expect(btn).toHaveAttribute('aria-expanded', 'false');
+    }
+
+    // Subfilter inputs/checkboxes should not be visible while collapsed
+    expect(screen.queryByRole('checkbox', { name: 'Remote' })).not.toBeInTheDocument();
+
+    // Active count badges remain visible while collapsed
+    expect(screen.getByLabelText('2 active in Work Mode')).toHaveTextContent('2');
+    expect(screen.getByLabelText('2 active in Skills')).toHaveTextContent('2');
+    expect(screen.getByLabelText('1 active in Date Posted')).toHaveTextContent('1');
+
+    // Expand Work Mode and Employment Type simultaneously
+    const workModeBtn = screen.getByRole('button', { name: /^Work Mode/i });
+    const empTypeBtn = screen.getByRole('button', { name: /^Employment Type/i });
+    fireEvent.click(workModeBtn);
+    fireEvent.click(empTypeBtn);
+
+    expect(workModeBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(empTypeBtn).toHaveAttribute('aria-expanded', 'true');
+
+    const remoteCheckbox = await screen.findByRole('checkbox', { name: 'Remote' });
+    expect(remoteCheckbox).toBeChecked();
+    expect(await screen.findByRole('checkbox', { name: 'Full-time' })).not.toBeChecked();
+
+    // Collapse Work Mode again -> preserves count badge and does not clear
+    fireEvent.click(workModeBtn);
+    expect(workModeBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByLabelText('2 active in Work Mode')).toHaveTextContent('2');
+    expect(onClearAll).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: /Clear all/i }));
+    expect(onClearAll).toHaveBeenCalledTimes(1);
   });
 });
