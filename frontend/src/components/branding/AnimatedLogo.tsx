@@ -4,7 +4,7 @@ import { MOTION_EASE } from '../../lib/motionVariants';
 
 interface AnimatedLogoProps {
   variant?: 'light' | 'dark';
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   iconOnly?: boolean;
 }
 
@@ -15,7 +15,13 @@ export function AnimatedLogo({
 }: AnimatedLogoProps) {
   const { prefersReducedMotion } = useMotionPreferences();
   const iconDims =
-    size === 'sm' ? 'h-7 w-7' : size === 'lg' ? 'h-10 w-10' : 'h-8 w-8';
+    size === 'sm'
+      ? 'h-7 w-7'
+      : size === 'lg'
+        ? 'h-10 w-10'
+        : size === 'xl'
+          ? 'h-20 w-20'
+          : 'h-8 w-8';
   const textSize =
     size === 'sm' ? 'text-base' : size === 'lg' ? 'text-xl' : 'text-lg';
 

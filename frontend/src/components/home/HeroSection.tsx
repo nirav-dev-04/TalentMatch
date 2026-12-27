@@ -1,8 +1,8 @@
-import { ArrowRight, CheckCircle2, Search, UserPlus } from 'lucide-react';
+import { CheckCircle2, Search, UserPlus } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { MOTION_DURATIONS, MOTION_EASE } from '../../lib/motionVariants';
-import { AnimatedCounter } from '../motion/AnimatedCounter';
+import { TalentMatchProductAnimation } from './animations/TalentMatchProductAnimation';
 
 export function HeroSection() {
   const prefersReducedMotion = useReducedMotion();
@@ -85,78 +85,14 @@ export function HeroSection() {
           </motion.div>
         </div>
 
-        {/* Right Column: Structured Editorial Mosaic (2 Photographs + 1 Product Match Preview) */}
+        {/* Right Column: Coordinated TalentMatch Animated Product Showcase */}
         <motion.div
           initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: MOTION_DURATIONS.hero, delay: 0.12, ease: MOTION_EASE }}
+          transition={{ duration: MOTION_DURATIONS.hero, delay: 0.1, ease: MOTION_EASE }}
           className="lg:col-span-6"
         >
-          <div className="grid grid-cols-12 gap-4">
-            {/* Primary Career Photography (Top Full Width) */}
-            <div className="col-span-12 overflow-hidden rounded-2xl border border-[#DDE7E1] bg-white">
-              <img
-                src="/images/landing/hero-career.jpg"
-                alt="Hiring team welcoming a candidate with a handshake across a bright studio table"
-                fetchPriority="high"
-                className="aspect-[16/10] w-full object-cover object-center"
-              />
-            </div>
-
-            {/* Secondary Interview Portrait (Bottom Left 5 cols) */}
-            <div className="col-span-12 sm:col-span-5 overflow-hidden rounded-2xl border border-[#DDE7E1] bg-white">
-              <img
-                src="/images/landing/hero-interview.jpg"
-                alt="Focused one-on-one candidate interview conversation in a modern office"
-                className="aspect-[4/3] sm:aspect-auto sm:h-full w-full object-cover object-top"
-              />
-            </div>
-
-            {/* Integrated TalentMatch Product Preview (Bottom Right 7 cols) */}
-            <div className="col-span-12 sm:col-span-7 flex flex-col justify-between rounded-2xl border border-[#DDE7E1] bg-white p-5">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64746C]">
-                    Illustrative Match Preview
-                  </span>
-                  <h2 className="mt-0.5 font-heading text-base font-bold text-[#172720]">
-                    Full-Stack Developer
-                  </h2>
-                </div>
-                <span className="rounded-lg bg-[#E8F3ED] px-2.5 py-1 font-heading text-lg font-extrabold text-[#075E46] tabular-nums">
-                  <AnimatedCounter value={86} />%
-                </span>
-              </div>
-
-              <div className="my-3 space-y-2 border-y border-[#DDE7E1] py-3">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-[#64746C]">Required Skills</span>
-                  <span className="font-semibold text-[#075E46]">4 of 5 matched</span>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {['TypeScript', 'React', 'PostgreSQL', 'REST API'].map((skill) => (
-                    <span
-                      key={skill}
-                      className="rounded-md bg-[#E8F3ED] px-2 py-0.5 text-[11px] font-medium text-[#075E46]"
-                    >
-                      {skill}
-                    </span>
-                  ))}
-                  <span className="rounded-md border border-[#DDE7E1] bg-[#F7F7F2] px-2 py-0.5 text-[11px] font-medium text-[#64746C]">
-                    Docker (Unconfirmed)
-                  </span>
-                </div>
-              </div>
-
-              <Link
-                to="/jobs"
-                className="inline-flex items-center justify-between text-xs font-semibold text-[#075E46] hover:text-[#16866A]"
-              >
-                <span>Browse verified openings</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          </div>
+          <TalentMatchProductAnimation />
         </motion.div>
       </div>
     </section>

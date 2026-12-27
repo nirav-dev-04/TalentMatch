@@ -9,6 +9,7 @@ import { HowItWorksSection } from '../components/home/HowItWorksSection';
 import { JobDiscoverySection } from '../components/home/JobDiscoverySection';
 import { MatchingEngineSection } from '../components/home/MatchingEngineSection';
 import { ProblemsSolutionsSection } from '../components/home/ProblemsSolutionsSection';
+import { ProductWorkflowSection } from '../components/home/ProductWorkflowSection';
 import { RecruiterExperienceSection } from '../components/home/RecruiterExperienceSection';
 import { TrustTransparencySection } from '../components/home/TrustTransparencySection';
 
@@ -29,6 +30,7 @@ export function HomePage() {
       <HeroSection />
       <JobDiscoverySection />
       <ProblemsSolutionsSection />
+      <ProductWorkflowSection />
       <CandidateExperienceSection />
       <MatchingEngineSection />
       <FeatureShowcaseBento />
