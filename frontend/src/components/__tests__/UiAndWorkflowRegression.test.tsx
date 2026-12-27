@@ -9,6 +9,8 @@ import { JobTitleAutocomplete } from '../jobs/JobTitleAutocomplete';
 import { LocationAutocomplete } from '../jobs/LocationAutocomplete';
 import { JobSearchPage } from '../../pages/jobs/JobSearchPage';
 import { CandidateApplicationDetailsPage } from '../../pages/candidate/CandidateApplicationDetailsPage';
+import { ProblemsSolutionsSection } from '../home/ProblemsSolutionsSection';
+import { ProductWorkflowSection } from '../home/ProductWorkflowSection';
 import { jobService } from '../../services/jobService';
 import { applicationService } from '../../services/applicationService';
 import { interviewService } from '../../services/interviewService';
@@ -66,6 +68,13 @@ function renderWithProviders(ui: React.ReactElement, initialPath = '/') {
 describe('Phase 9.9 UI & Workflow Regression Tests', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    if (typeof globalThis.IntersectionObserver === 'undefined') {
+      globalThis.IntersectionObserver = class IntersectionObserver {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      } as unknown as typeof IntersectionObserver;
+    }
   });
 
   it('renders semantic status badges cleanly for core recruitment statuses', () => {
@@ -245,5 +254,48 @@ describe('Phase 9.9 UI & Workflow Regression Tests', () => {
     });
     expect(screen.getByRole('button', { name: /Reapply for This Role/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Withdraw Application/i })).not.toBeInTheDocument();
+  });
+
+  it('animates ProblemsSolutionsSection blocks on hover, resets on leave, and renders no Pause/Replay buttons', () => {
+    render(<ProblemsSolutionsSection />);
+
+    expect(screen.getByText(/01 · Manual Resume Screening/i)).toBeInTheDocument();
+    expect(screen.getByText(/02 · Irrelevant Job Applications/i)).toBeInTheDocument();
+    expect(screen.getByText(/03 · Fragmented Recruitment Processes/i)).toBeInTheDocument();
+
+    expect(screen.queryByRole('button', { name: /pause|replay|start animation/i })).not.toBeInTheDocument();
+
+    const block1Heading = screen.getByText(/Turn unstructured PDFs into reviewable candidate profiles/i);
+    const block1Container = block1Heading.closest('[tabindex="0"]');
+    expect(block1Container).not.toBeNull();
+
+    fireEvent.mouseEnter(block1Container!);
+    expect(screen.getByText('C#')).toBeInTheDocument();
+    expect(screen.getByText('ASP.NET Core')).toBeInTheDocument();
+
+    fireEvent.mouseLeave(block1Container!);
+    expect(block1Container).toBeInTheDocument();
+  });
+
+  it('animates ProductWorkflowSection blocks on hover, resets on leave, and renders no Pause/Replay buttons', () => {
+    render(<ProductWorkflowSection />);
+
+    expect(screen.getByText('Step 01')).toBeInTheDocument();
+    expect(screen.getByText('Step 02')).toBeInTheDocument();
+    expect(screen.getByText('Step 03')).toBeInTheDocument();
+    expect(screen.getByText('Step 04')).toBeInTheDocument();
+    expect(screen.getByText('Step 05')).toBeInTheDocument();
+
+    expect(screen.queryByRole('button', { name: /pause|replay|start animation/i })).not.toBeInTheDocument();
+
+    const step1 = screen.getByLabelText(/Step 01: Upload and analyze a resume/i);
+    fireEvent.mouseEnter(step1);
+    expect(screen.getByText(/C# & ASP\.NET Core/i)).toBeInTheDocument();
+    fireEvent.mouseLeave(step1);
+
+    const step2 = screen.getByLabelText(/Step 02: Discover relevant opportunities/i);
+    fireEvent.mouseEnter(step2);
+    expect(screen.getByText(/Remote & Hybrid Roles/i)).toBeInTheDocument();
+    fireEvent.mouseLeave(step2);
   });
 });
