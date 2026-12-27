@@ -1,175 +1,163 @@
-import { ArrowRight, CheckCircle2, Cpu, FileSearch, Lock, Search, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Search, UserPlus } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { MOTION_DURATIONS, MOTION_EASE } from '../../lib/motionVariants';
 import { AnimatedCounter } from '../motion/AnimatedCounter';
 
-const heroPillars = [
-  {
-    icon: Cpu,
-    title: 'Groq Structured Parsing',
-    detail: 'Extracts skills & projects with candidate review',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Deterministic C# Scoring',
-    detail: 'Explainable criteria, never a black box',
-  },
-  {
-    icon: Lock,
-    title: 'Private Resume Vault',
-    detail: 'Contact details redacted before AI extraction',
-  },
-];
-
 export function HeroSection() {
   const prefersReducedMotion = useReducedMotion();
 
   return (
-    <section className="relative overflow-hidden border-b border-[#DDE7E1] bg-gradient-to-b from-white via-[#F5F8F6] to-[#F5F8F6] py-12 sm:py-16 lg:py-20">
-      <div className="pointer-events-none absolute -right-28 -top-28 h-[420px] w-[420px] rounded-full bg-[#E8F4EE] opacity-75 blur-3xl" />
-
-      <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
-        {/* Left Column: Editorial Messaging & Action Hierarchy */}
+    <section className="border-b border-[#DDE7E1] bg-[#F7F7F2] py-12 sm:py-16 lg:py-20">
+      <div className="mx-auto grid max-w-[1360px] items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:gap-14 lg:px-8">
+        {/* Left Column: Editorial Headline, Value Proposition & Candidate Actions */}
         <div className="space-y-6 lg:col-span-6">
-          <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+          <motion.p
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: MOTION_DURATIONS.page, ease: MOTION_EASE }}
-            className="inline-flex items-center gap-2 rounded-full border border-[#DDE7E1] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#075E46] shadow-2xs"
+            className="text-xs font-semibold uppercase tracking-[0.14em] text-[#075E46]"
           >
-            <span className="h-2 w-2 rounded-full bg-[#0D8A62]" aria-hidden="true" />
-            <span>AI-Powered Recruitment &amp; Applicant Tracking</span>
-          </motion.div>
+            Recruitment Marketplace &amp; Applicant Tracking
+          </motion.p>
 
           <motion.h1
             initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: MOTION_DURATIONS.section, delay: 0.06, ease: MOTION_EASE }}
-            className="font-heading text-4xl font-extrabold leading-[1.06] tracking-tight text-[#172B24] sm:text-5xl lg:text-[58px]"
+            transition={{ duration: MOTION_DURATIONS.section, delay: 0.05, ease: MOTION_EASE }}
+            className="font-heading text-4xl font-extrabold leading-[1.06] tracking-tight text-[#172720] sm:text-5xl lg:text-[58px]"
           >
-            Great talent meets{' '}
-            <span className="text-[#075E46]">greater opportunities.</span>
+            Find the right opportunity.{' '}
+            <span className="text-[#075E46]">Build the right team.</span>
           </motion.h1>
 
           <motion.p
             initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: MOTION_DURATIONS.section, delay: 0.12, ease: MOTION_EASE }}
+            transition={{ duration: MOTION_DURATIONS.section, delay: 0.1, ease: MOTION_EASE }}
             className="max-w-xl text-base leading-relaxed text-[#64746C] sm:text-lg"
           >
-            Connect with verified companies, parse resumes into structured profiles, and run
-            transparent, deterministic candidate-job matching from application to offer.
+            Discover verified job opportunities, understand how your skills match a role, and
+            manage every step of recruitment in one connected platform.
           </motion.p>
 
           <motion.div
             initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: MOTION_DURATIONS.section, delay: 0.18, ease: MOTION_EASE }}
-            className="flex flex-wrap items-center gap-3.5 pt-1"
+            transition={{ duration: MOTION_DURATIONS.section, delay: 0.16, ease: MOTION_EASE }}
+            className="flex flex-wrap items-center gap-3.5 pt-2"
           >
             <Link
               to="/jobs"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#075E46] px-6 py-3.5 text-sm font-semibold text-white transition-all hover:bg-[#0D8A62] active:scale-[0.98]"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#075E46] px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#16866A] active:scale-[0.99]"
             >
               <Search className="h-4 w-4" />
-              Find a Job
+              Explore Jobs
             </Link>
             <Link
-              to="/recruiter/register"
-              className="inline-flex items-center gap-2 rounded-xl border border-[#DDE7E1] bg-white px-6 py-3.5 text-sm font-semibold text-[#172B24] transition-all hover:border-[#075E46] hover:bg-[#E8F4EE]/50 active:scale-[0.98]"
+              to="/candidate/register"
+              className="inline-flex items-center gap-2 rounded-xl border border-[#DDE7E1] bg-white px-6 py-3.5 text-sm font-semibold text-[#172720] transition-colors hover:border-[#075E46] hover:bg-[#E8F3ED]/60 active:scale-[0.99]"
             >
-              Start Hiring
-              <ArrowRight className="h-4 w-4 text-[#075E46]" />
+              <UserPlus className="h-4 w-4 text-[#075E46]" />
+              Create Candidate Account
             </Link>
           </motion.div>
 
-          {/* Architectural 3-Pillar Capability Strip */}
+          {/* Subtle Editorial Trust Line */}
           <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: MOTION_DURATIONS.section, delay: 0.24, ease: MOTION_EASE }}
-            className="grid gap-3 border-t border-[#DDE7E1] pt-6 sm:grid-cols-3"
+            initial={prefersReducedMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: MOTION_DURATIONS.section, delay: 0.22, ease: MOTION_EASE }}
+            className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[#DDE7E1] pt-5 text-xs font-medium text-[#64746C]"
           >
-            {heroPillars.map((pillar) => {
-              const Icon = pillar.icon;
-              return (
-                <div key={pillar.title} className="space-y-1">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-[#172B24]">
-                    <Icon className="h-3.5 w-3.5 shrink-0 text-[#075E46]" />
-                    <span>{pillar.title}</span>
-                  </div>
-                  <p className="text-xs leading-snug text-[#64746C]">{pillar.detail}</p>
-                </div>
-              );
-            })}
+            <span className="inline-flex items-center gap-1.5">
+              <CheckCircle2 className="h-3.5 w-3.5 text-[#16866A]" />
+              Verified company postings
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <CheckCircle2 className="h-3.5 w-3.5 text-[#16866A]" />
+              Explainable skill matching
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <CheckCircle2 className="h-3.5 w-3.5 text-[#16866A]" />
+              Human-controlled decisions
+            </span>
           </motion.div>
         </div>
 
-        {/* Right Column: Clean Editorial Frame + Anchored Intelligence Dock */}
-        <div className="relative lg:col-span-6">
-          <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.98 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.55, delay: 0.1, ease: MOTION_EASE }}
-            className="relative mx-auto max-w-xl"
-          >
-            {/* Architectural offset backdrop */}
-            <div className="absolute -bottom-3 -right-3 h-full w-full rounded-2xl border border-[#DDE7E1] bg-[#E8F4EE]" />
-
-            {/* Clean main photograph without overlapping stickers */}
-            <div className="relative overflow-hidden rounded-2xl border border-[#DDE7E1] bg-white shadow-sm">
+        {/* Right Column: Structured Editorial Mosaic (2 Photographs + 1 Product Match Preview) */}
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: MOTION_DURATIONS.hero, delay: 0.12, ease: MOTION_EASE }}
+          className="lg:col-span-6"
+        >
+          <div className="grid grid-cols-12 gap-4">
+            {/* Primary Career Photography (Top Full Width) */}
+            <div className="col-span-12 overflow-hidden rounded-2xl border border-[#DDE7E1] bg-white">
               <img
-                src="/images/hero-collaboration.jpg"
-                alt="Software engineer and hiring lead collaborating in a sunlit modern office"
+                src="/images/landing/hero-career.jpg"
+                alt="Hiring team welcoming a candidate with a handshake across a bright studio table"
                 fetchPriority="high"
-                className="aspect-[16/10] w-full object-cover"
+                className="aspect-[16/10] w-full object-cover object-center"
               />
+            </div>
 
-              {/* Unified Bottom Intelligence Dock */}
-              <div className="border-t border-[#DDE7E1] bg-white/95 px-5 py-4 backdrop-blur-sm">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div className="space-y-1.5">
-                    <div className="flex items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#075E46]">
-                        <FileSearch className="h-3.5 w-3.5" />
-                        AI Resume Parse
-                      </span>
-                      <span className="rounded bg-[#F5F8F6] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[#64746C] border border-[#DDE7E1]">
-                        Illustrative
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {['C#', 'ASP.NET Core', 'PostgreSQL', 'React'].map((skill) => (
-                        <span
-                          key={skill}
-                          className="rounded-md bg-[#E8F4EE] px-2 py-0.5 text-[11px] font-medium text-[#075E46]"
-                        >
-                          {skill}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
+            {/* Secondary Interview Portrait (Bottom Left 5 cols) */}
+            <div className="col-span-12 sm:col-span-5 overflow-hidden rounded-2xl border border-[#DDE7E1] bg-white">
+              <img
+                src="/images/landing/hero-interview.jpg"
+                alt="Focused one-on-one candidate interview conversation in a modern office"
+                className="aspect-[4/3] sm:aspect-auto sm:h-full w-full object-cover object-top"
+              />
+            </div>
 
-                  <div className="flex items-center gap-3 rounded-xl border border-[#DDE7E1] bg-[#F5F8F6] px-3.5 py-2">
-                    <div className="text-right">
-                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#64746C]">
-                        Compatibility
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0D8A62]">
-                        <CheckCircle2 className="h-3 w-3" />
-                        Verified Fit
-                      </span>
-                    </div>
-                    <span className="font-heading text-2xl font-extrabold text-[#075E46] tabular-nums">
-                      <AnimatedCounter value={88} />%
+            {/* Integrated TalentMatch Product Preview (Bottom Right 7 cols) */}
+            <div className="col-span-12 sm:col-span-7 flex flex-col justify-between rounded-2xl border border-[#DDE7E1] bg-white p-5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64746C]">
+                    Illustrative Match Preview
+                  </span>
+                  <h2 className="mt-0.5 font-heading text-base font-bold text-[#172720]">
+                    Full-Stack Developer
+                  </h2>
+                </div>
+                <span className="rounded-lg bg-[#E8F3ED] px-2.5 py-1 font-heading text-lg font-extrabold text-[#075E46] tabular-nums">
+                  <AnimatedCounter value={86} />%
+                </span>
+              </div>
+
+              <div className="my-3 space-y-2 border-y border-[#DDE7E1] py-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-[#64746C]">Required Skills</span>
+                  <span className="font-semibold text-[#075E46]">4 of 5 matched</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {['TypeScript', 'React', 'PostgreSQL', 'REST API'].map((skill) => (
+                    <span
+                      key={skill}
+                      className="rounded-md bg-[#E8F3ED] px-2 py-0.5 text-[11px] font-medium text-[#075E46]"
+                    >
+                      {skill}
                     </span>
-                  </div>
+                  ))}
+                  <span className="rounded-md border border-[#DDE7E1] bg-[#F7F7F2] px-2 py-0.5 text-[11px] font-medium text-[#64746C]">
+                    Docker (Unconfirmed)
+                  </span>
                 </div>
               </div>
+
+              <Link
+                to="/jobs"
+                className="inline-flex items-center justify-between text-xs font-semibold text-[#075E46] hover:text-[#16866A]"
+              >
+                <span>Browse verified openings</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
-          </motion.div>
-        </div>
+          </div>
+        </motion.div>
       </div>
     </section>
   );

@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   CardListSkeleton,
   EmptyState,
@@ -31,12 +31,13 @@ export function JobSearchPage({ isPublic = false }: { isPublic?: boolean }) {
   const { showToast } = useToast();
   const prefersReducedMotion = useReducedMotion();
 
-  const [q, setQ] = useState('');
-  const [location, setLocation] = useState('');
-  const [skills, setSkills] = useState('');
-  const [jobType, setJobType] = useState('');
-  const [workMode, setWorkMode] = useState('');
-  const [experienceLevel, setExperienceLevel] = useState('');
+  const [searchParams] = useSearchParams();
+  const [q, setQ] = useState(() => searchParams.get('q') ?? '');
+  const [location, setLocation] = useState(() => searchParams.get('location') ?? '');
+  const [skills, setSkills] = useState(() => searchParams.get('skills') ?? '');
+  const [jobType, setJobType] = useState(() => searchParams.get('jobType') ?? '');
+  const [workMode, setWorkMode] = useState(() => searchParams.get('workMode') ?? '');
+  const [experienceLevel, setExperienceLevel] = useState(() => searchParams.get('experienceLevel') ?? '');
   const [sortBy, setSortBy] = useState('latest');
   const [page, setPage] = useState(1);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);

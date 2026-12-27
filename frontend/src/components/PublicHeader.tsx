@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  Briefcase,
   ChevronDown,
   LayoutDashboard,
   Loader2,
@@ -7,6 +8,7 @@ import {
   Menu,
   ShieldCheck,
   UserCheck,
+  UserPlus,
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'motion/react';
@@ -21,16 +23,16 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { label: 'Home', to: '/' },
+  { label: 'Find Jobs', to: '/jobs' },
+  { label: 'How It Works', to: '/', hash: 'how-it-works' },
   { label: 'Features', to: '/', hash: 'features' },
   { label: 'For Candidates', to: '/', hash: 'candidates' },
-  { label: 'For Recruiters', to: '/', hash: 'recruiters' },
-  { label: 'Find Jobs', to: '/jobs' },
 ];
 
 export function PublicHeader() {
   const { user, isAuthenticated, isInitializing, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [employerMenuOpen, setEmployerMenuOpen] = useState(false);
   const [adminMenuOpen, setAdminMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { scrollY } = useScroll();
@@ -57,6 +59,7 @@ export function PublicHeader() {
 
   const handleSignOut = async () => {
     setAdminMenuOpen(false);
+    setEmployerMenuOpen(false);
     setMobileOpen(false);
     await logout();
     navigate('/', { replace: true });
@@ -65,7 +68,7 @@ export function PublicHeader() {
   const renderAuthActions = (isMobile = false) => {
     if (isInitializing) {
       return (
-        <span className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#DDE7E1] bg-[#F5F8F6] px-4 py-2 text-xs font-medium text-[#64746C]">
+        <span className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#DDE7E1] bg-[#F7F7F2] px-4 py-2 text-xs font-medium text-[#64746C]">
           <Loader2 className="h-3.5 w-3.5 animate-spin text-[#075E46]" />
           Checking session...
         </span>
@@ -79,7 +82,7 @@ export function PublicHeader() {
             <Link
               to="/candidate/dashboard"
               onClick={() => setMobileOpen(false)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#075E46] px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-[#0D8A62]"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#075E46] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#16866A]"
             >
               <LayoutDashboard className="h-4 w-4" />
               Candidate Dashboard
@@ -102,7 +105,7 @@ export function PublicHeader() {
             <Link
               to="/recruiter/dashboard"
               onClick={() => setMobileOpen(false)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#075E46] px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-[#0D8A62]"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#075E46] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#16866A]"
             >
               <LayoutDashboard className="h-4 w-4" />
               Recruiter Dashboard
@@ -119,14 +122,13 @@ export function PublicHeader() {
         );
       }
 
-      // Authenticated Administrator on the public homepage:
-      // Do NOT render a generic "Go to Dashboard" button that bypasses portal selection.
+      // Authenticated Administrator on the public homepage (no Admin login link exposed publicly)
       return (
         <div className="relative">
           <button
             type="button"
             onClick={() => setAdminMenuOpen((v) => !v)}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#DDE7E1] bg-[#F5F8F6] px-3.5 py-2 text-xs font-semibold text-[#172B24] hover:border-[#075E46] cursor-pointer"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#DDE7E1] bg-[#F7F7F2] px-3.5 py-2 text-xs font-semibold text-[#172720] hover:border-[#075E46] cursor-pointer"
           >
             <ShieldCheck className="h-4 w-4 text-[#075E46]" />
             <span>Admin Session</span>
@@ -138,7 +140,7 @@ export function PublicHeader() {
               <div className="fixed inset-0 z-40" onClick={() => setAdminMenuOpen(false)} />
               <div className="absolute right-0 z-50 mt-2 w-60 rounded-2xl border border-[#DDE7E1] bg-white p-1.5 shadow-lg">
                 <div className="border-b border-[#DDE7E1] px-3 py-2 mb-1">
-                  <p className="truncate text-xs font-semibold text-[#172B24]">{user.fullName}</p>
+                  <p className="truncate text-xs font-semibold text-[#172720]">{user.fullName}</p>
                   <p className="truncate text-[11px] text-[#64746C]">Administrator session active</p>
                 </div>
                 <Link
@@ -147,7 +149,7 @@ export function PublicHeader() {
                     setAdminMenuOpen(false);
                     setMobileOpen(false);
                   }}
-                  className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-[#172B24] hover:bg-[#E8F4EE] hover:text-[#075E46]"
+                  className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-[#172720] hover:bg-[#E8F3ED] hover:text-[#075E46]"
                 >
                   <UserCheck className="h-3.5 w-3.5" />
                   Switch to Candidate Portal
@@ -158,7 +160,7 @@ export function PublicHeader() {
                     setAdminMenuOpen(false);
                     setMobileOpen(false);
                   }}
-                  className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-[#172B24] hover:bg-[#E8F4EE] hover:text-[#075E46]"
+                  className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-[#172720] hover:bg-[#E8F3ED] hover:text-[#075E46]"
                 >
                   <UserCheck className="h-3.5 w-3.5" />
                   Switch to Recruiter Portal
@@ -178,22 +180,94 @@ export function PublicHeader() {
       );
     }
 
+    if (isMobile) {
+      return (
+        <div className="flex flex-col gap-2.5">
+          <Link
+            to="/candidate/login"
+            onClick={() => setMobileOpen(false)}
+            className="rounded-xl border border-[#DDE7E1] bg-white px-4 py-2.5 text-center text-sm font-semibold text-[#172720] transition-colors hover:bg-[#F7F7F2]"
+          >
+            Candidate Sign In
+          </Link>
+          <div className="rounded-xl border border-[#DDE7E1] bg-[#F7F7F2] p-2 space-y-1.5">
+            <p className="px-2 text-[11px] font-semibold uppercase tracking-wider text-[#64746C]">
+              For Employers
+            </p>
+            <Link
+              to="/recruiter/login"
+              onClick={() => setMobileOpen(false)}
+              className="block rounded-lg px-2.5 py-2 text-sm font-medium text-[#172720] hover:bg-white"
+            >
+              Recruiter Sign In
+            </Link>
+            <Link
+              to="/recruiter/register"
+              onClick={() => setMobileOpen(false)}
+              className="block rounded-lg bg-[#075E46] px-2.5 py-2 text-center text-sm font-semibold text-white hover:bg-[#16866A]"
+            >
+              Create Recruiter Account
+            </Link>
+          </div>
+        </div>
+      );
+    }
+
     return (
-      <div className={`flex ${isMobile ? 'flex-col' : 'items-center'} gap-2.5`}>
+      <div className="flex items-center gap-2.5">
         <Link
           to="/candidate/login"
-          onClick={() => setMobileOpen(false)}
-          className="rounded-xl border border-[#DDE7E1] bg-white px-4 py-2 text-center text-sm font-medium text-[#172B24] transition-colors hover:bg-[#F5F8F6]"
+          className="whitespace-nowrap rounded-xl border border-[#DDE7E1] bg-white px-4 py-2 text-sm font-semibold text-[#172720] transition-colors hover:border-[#075E46] hover:bg-[#F7F7F2]"
         >
-          Sign In
+          Candidate Sign In
         </Link>
-        <Link
-          to="/candidate/register"
-          onClick={() => setMobileOpen(false)}
-          className="rounded-xl bg-[#075E46] px-4 py-2 text-center text-sm font-semibold text-white transition-all hover:bg-[#0D8A62] active:scale-[0.98]"
-        >
-          Get Started
-        </Link>
+
+        {/* For Employers Dropdown */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setEmployerMenuOpen((v) => !v)}
+            aria-expanded={employerMenuOpen}
+            aria-haspopup="menu"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#075E46] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#16866A] cursor-pointer"
+          >
+            <span>For Employers</span>
+            <ChevronDown className={`h-4 w-4 transition-transform ${employerMenuOpen ? 'rotate-180' : ''}`} />
+          </button>
+
+          {employerMenuOpen && (
+            <>
+              <div className="fixed inset-0 z-40" onClick={() => setEmployerMenuOpen(false)} />
+              <div
+                role="menu"
+                className="absolute right-0 z-50 mt-2 w-60 rounded-2xl border border-[#DDE7E1] bg-white p-1.5 shadow-lg"
+              >
+                <div className="border-b border-[#DDE7E1] px-3 py-2 mb-1">
+                  <p className="text-xs font-semibold text-[#172720]">Hiring &amp; Recruitment</p>
+                  <p className="text-[11px] text-[#64746C]">Manage jobs, matching &amp; interviews</p>
+                </div>
+                <Link
+                  to="/recruiter/login"
+                  role="menuitem"
+                  onClick={() => setEmployerMenuOpen(false)}
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#172720] hover:bg-[#E8F3ED] hover:text-[#075E46]"
+                >
+                  <Briefcase className="h-3.5 w-3.5 text-[#075E46]" />
+                  Recruiter Sign In
+                </Link>
+                <Link
+                  to="/recruiter/register"
+                  role="menuitem"
+                  onClick={() => setEmployerMenuOpen(false)}
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#172720] hover:bg-[#E8F3ED] hover:text-[#075E46]"
+                >
+                  <UserPlus className="h-3.5 w-3.5 text-[#075E46]" />
+                  Create Recruiter Account
+                </Link>
+              </div>
+            </>
+          )}
+        </div>
       </div>
     );
   };
@@ -203,19 +277,19 @@ export function PublicHeader() {
       className={`sticky top-0 z-40 border-b transition-all duration-200 ${
         scrolled
           ? 'border-[#DDE7E1] bg-white/95 shadow-sm backdrop-blur-md'
-          : 'border-[#DDE7E1]/80 bg-white/90 backdrop-blur-sm'
+          : 'border-[#DDE7E1]/80 bg-[#F7F7F2]/95 backdrop-blur-sm'
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-[1360px] items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link
           to="/"
           aria-label="TalentMatch Home"
-          className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#075E46] rounded-lg"
+          className="rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#075E46]"
         >
           <TalentMatchLogo variant="light" />
         </Link>
 
-        {/* Desktop Navigation */}
+        {/* Center Desktop Navigation */}
         <nav aria-label="Primary" className="hidden items-center gap-7 lg:flex">
           {navItems.map((item) =>
             item.hash ? (
@@ -223,7 +297,7 @@ export function PublicHeader() {
                 key={item.label}
                 type="button"
                 onClick={() => handleNavClick(item)}
-                className="group relative whitespace-nowrap py-1 text-sm font-medium text-[#64746C] transition-colors hover:text-[#172B24] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#075E46] rounded"
+                className="group relative whitespace-nowrap py-1 text-sm font-medium text-[#64746C] transition-colors hover:text-[#172720] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#075E46] rounded"
               >
                 <span>{item.label}</span>
                 <span className="absolute bottom-0 left-0 h-0.5 w-0 bg-[#075E46] transition-all duration-200 group-hover:w-full" />
@@ -232,10 +306,9 @@ export function PublicHeader() {
               <NavLink
                 key={item.label}
                 to={item.to}
-                end={item.to === '/'}
                 className={({ isActive }) =>
                   `group relative whitespace-nowrap py-1 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#075E46] rounded ${
-                    isActive ? 'text-[#075E46]' : 'text-[#64746C] hover:text-[#172B24]'
+                    isActive ? 'text-[#075E46] font-semibold' : 'text-[#64746C] hover:text-[#172720]'
                   }`
                 }
               >
@@ -254,7 +327,7 @@ export function PublicHeader() {
           )}
         </nav>
 
-        {/* Desktop Actions */}
+        {/* Right Desktop Actions */}
         <div className="hidden lg:flex items-center">{renderAuthActions(false)}</div>
 
         {/* Mobile Menu Button */}
@@ -263,7 +336,7 @@ export function PublicHeader() {
           onClick={() => setMobileOpen((prev) => !prev)}
           aria-expanded={mobileOpen}
           aria-label="Toggle navigation menu"
-          className="inline-flex items-center justify-center rounded-lg border border-[#DDE7E1] p-2 text-[#172B24] hover:bg-[#F5F8F6] lg:hidden"
+          className="inline-flex items-center justify-center rounded-lg border border-[#DDE7E1] bg-white p-2 text-[#172720] hover:bg-[#E8F3ED] lg:hidden cursor-pointer"
         >
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
@@ -277,38 +350,34 @@ export function PublicHeader() {
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.2 }}
-            className="overflow-hidden border-t border-[#DDE7E1] bg-white md:hidden"
+            className="overflow-hidden border-t border-[#DDE7E1] bg-white lg:hidden"
           >
-            <nav aria-label="Mobile" className="space-y-1 px-4 py-4">
-              {navItems.map((item) =>
-                item.hash ? (
-                  <button
-                    key={item.label}
-                    type="button"
-                    onClick={() => handleNavClick(item)}
-                    className="block w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-[#172B24] hover:bg-[#E8F4EE]"
-                  >
-                    {item.label}
-                  </button>
-                ) : (
-                  <NavLink
-                    key={item.label}
-                    to={item.to}
-                    end={item.to === '/'}
-                    onClick={() => setMobileOpen(false)}
-                    className={({ isActive }) =>
-                      `block rounded-lg px-3 py-2.5 text-sm font-medium ${
-                        isActive ? 'bg-[#E8F4EE] text-[#075E46]' : 'text-[#172B24] hover:bg-[#F5F8F6]'
-                      }`
-                    }
-                  >
-                    {item.label}
-                  </NavLink>
-                )
-              )}
-
-              <div className="mt-4 border-t border-[#DDE7E1] pt-4">{renderAuthActions(true)}</div>
-            </nav>
+            <div className="mx-auto max-w-[1360px] space-y-3 px-4 py-4">
+              <nav aria-label="Mobile" className="flex flex-col gap-1">
+                {navItems.map((item) =>
+                  item.hash ? (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={() => handleNavClick(item)}
+                      className="rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#172720] hover:bg-[#E8F3ED] hover:text-[#075E46] cursor-pointer"
+                    >
+                      {item.label}
+                    </button>
+                  ) : (
+                    <Link
+                      key={item.label}
+                      to={item.to}
+                      onClick={() => setMobileOpen(false)}
+                      className="rounded-xl px-3 py-2.5 text-sm font-medium text-[#172720] hover:bg-[#E8F3ED] hover:text-[#075E46]"
+                    >
+                      {item.label}
+                    </Link>
+                  )
+                )}
+              </nav>
+              <div className="border-t border-[#DDE7E1] pt-3">{renderAuthActions(true)}</div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

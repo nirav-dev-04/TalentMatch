@@ -87,17 +87,17 @@ describe('Auth & Role-Based Routing', () => {
     vi.clearAllMocks();
   });
 
-  it('shows Sign In (/candidate/login) and Get Started (/candidate/register) on homepage when unauthenticated', async () => {
+  it('shows Candidate Sign In (/candidate/login) and For Employers recruiter links on homepage when unauthenticated', async () => {
     mockedPost.mockRejectedValueOnce(new Error('401'));
     renderWithRoutes(['/']);
 
     await waitFor(() => {
-      const signIn = screen.getByText('Sign In').closest('a');
-      const getStarted = screen.getByText('Get Started').closest('a');
+      const signIn = screen.getByText('Candidate Sign In').closest('a');
       expect(signIn).toHaveAttribute('href', '/candidate/login');
-      expect(getStarted).toHaveAttribute('href', '/candidate/register');
+      expect(screen.getByRole('button', { name: /For Employers/i })).toBeInTheDocument();
     });
     expect(screen.queryByText('Go to Dashboard')).not.toBeInTheDocument();
+    expect(screen.queryByText('Admin Sign In')).not.toBeInTheDocument();
   });
 
   it('removes login tabs and admin links from Candidate/Recruiter login and removes password strength box from registration', async () => {
