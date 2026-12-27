@@ -10,6 +10,9 @@ import { LocationAutocomplete } from '../jobs/LocationAutocomplete';
 import { JobSearchPage } from '../../pages/jobs/JobSearchPage';
 import { JobFiltersSidebar } from '../jobs/JobFiltersSidebar';
 import { CandidateApplicationDetailsPage } from '../../pages/candidate/CandidateApplicationDetailsPage';
+import { CandidateLayout } from '../../layouts/CandidateLayout';
+import { RecruiterLayout } from '../../layouts/RecruiterLayout';
+import AdminLayout from '../../layouts/AdminLayout';
 import { ProblemsSolutionsSection } from '../home/ProblemsSolutionsSection';
 import { ProductWorkflowSection } from '../home/ProductWorkflowSection';
 import { MatchingEngineSection } from '../home/MatchingEngineSection';
@@ -416,5 +419,24 @@ describe('Phase 9.9 UI & Workflow Regression Tests', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Clear all/i }));
     expect(onClearAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('removes sidebar collapse/expand toggle across Candidate, Recruiter, and Admin layouts while keeping mobile menu', () => {
+    const { unmount: unmountCandidate } = renderWithProviders(<CandidateLayout />, '/candidate/dashboard');
+    expect(screen.queryByRole('button', { name: /collapse sidebar|expand sidebar/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Open navigation/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /Find Jobs/i }).length).toBeGreaterThan(0);
+    unmountCandidate();
+
+    const { unmount: unmountRecruiter } = renderWithProviders(<RecruiterLayout />, '/recruiter/dashboard');
+    expect(screen.queryByRole('button', { name: /collapse sidebar|expand sidebar/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Open navigation menu/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Job Management/i })).toBeInTheDocument();
+    unmountRecruiter();
+
+    renderWithProviders(<AdminLayout />, '/admin/dashboard');
+    expect(screen.queryByRole('button', { name: /collapse sidebar|expand sidebar/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Open navigation menu/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Companies/i })).toBeInTheDocument();
   });
 });

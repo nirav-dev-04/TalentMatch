@@ -12,8 +12,6 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
   Settings,
   ShieldCheck,
   Users,
@@ -76,7 +74,6 @@ export default function AdminLayout() {
   const prefersReducedMotion = useReducedMotion();
 
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
 
   const handleLogout = async () => {
@@ -95,39 +92,42 @@ export default function AdminLayout() {
   const pageTitle = getAdminPageTitle(location.pathname);
 
   const renderSidebar = (isMobile = false) => {
-    const isCompact = collapsed && !isMobile;
-
     return (
       <div
         className={`flex h-full flex-col bg-[#102C24] text-white transition-all duration-200 ${
-          isCompact ? 'w-[76px]' : 'w-[260px]'
+          isMobile ? 'w-[260px]' : 'w-[76px] lg:w-[260px]'
         }`}
       >
-        {/* Brand + Collapse */}
-        <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
+        {/* Brand */}
+        <div
+          className={`flex h-16 items-center border-b border-white/10 ${
+            isMobile ? 'justify-between px-5' : 'justify-center px-2 lg:justify-start lg:px-5'
+          }`}
+        >
           <Link
             to="/admin/dashboard"
             onClick={() => setMobileOpen(false)}
-            className="flex items-center gap-2.5 overflow-hidden rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0D8A62]"
+            className="flex items-center overflow-hidden rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0D8A62]"
           >
-            <TalentMatchLogo variant="dark" iconOnly={isCompact} />
+            {isMobile ? (
+              <TalentMatchLogo variant="dark" />
+            ) : (
+              <>
+                <span className="hidden md:inline-flex lg:hidden">
+                  <TalentMatchLogo variant="dark" iconOnly />
+                </span>
+                <span className="hidden lg:inline-flex">
+                  <TalentMatchLogo variant="dark" />
+                </span>
+              </>
+            )}
           </Link>
 
-          {!isMobile ? (
-            <button
-              type="button"
-              onClick={() => setCollapsed((v) => !v)}
-              title={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
-              aria-label={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="hidden lg:flex h-8 w-8 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
-            >
-              {isCompact ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-            </button>
-          ) : (
+          {isMobile && (
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
-              className="lg:hidden rounded-lg p-1.5 text-white/70 hover:bg-white/10 hover:text-white cursor-pointer"
+              className="cursor-pointer rounded-lg p-1.5 text-white/70 hover:bg-white/10 hover:text-white md:hidden"
               aria-label="Close navigation menu"
             >
               <X className="h-5 w-5" />
@@ -136,37 +136,39 @@ export default function AdminLayout() {
         </div>
 
         {/* Admin Badge */}
-        {!isCompact && (
-          <div className="px-4 pt-4 pb-1">
-            <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#E8F4EE]">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#D2AF70]" />
-                TalentMatch Admin
-              </span>
-            </div>
+        <div className={isMobile ? 'px-4 pt-4 pb-1' : 'hidden px-4 pt-4 pb-1 lg:block'}>
+          <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#E8F4EE]">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#D2AF70]" />
+              TalentMatch Admin
+            </span>
           </div>
-        )}
+        </div>
 
         {/* Nav Groups */}
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Admin navigation">
           {navGroups.map((group) => (
             <div key={group.title} className="space-y-1">
-              {!isCompact && (
-                <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-white/50">
-                  {group.title}
-                </p>
-              )}
+              <p
+                className={
+                  isMobile
+                    ? 'px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-white/50'
+                    : 'hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-white/50 lg:block'
+                }
+              >
+                {group.title}
+              </p>
               {group.items.map((item) => {
                 const Icon = item.icon;
                 return (
                   <NavLink
                     key={item.to}
                     to={item.to}
-                    title={isCompact ? item.label : undefined}
+                    title={isMobile ? undefined : item.label}
                     onClick={() => setMobileOpen(false)}
                     className={({ isActive }) =>
                       `group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-                        isCompact ? 'justify-center' : ''
+                        isMobile ? '' : 'md:justify-center lg:justify-start'
                       } ${
                         isActive
                           ? 'bg-[#075E46] text-white font-semibold shadow-xs'
@@ -176,10 +178,12 @@ export default function AdminLayout() {
                   >
                     {({ isActive }) => (
                       <>
-                        {isActive && !isCompact && (
+                        {isActive && (
                           <span
                             aria-hidden="true"
-                            className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#E8F4EE]"
+                            className={`absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#E8F4EE] ${
+                              isMobile ? '' : 'md:hidden lg:block'
+                            }`}
                           />
                         )}
                         <Icon
@@ -187,7 +191,9 @@ export default function AdminLayout() {
                             isActive ? 'text-[#E8F4EE]' : 'text-white/70 group-hover:text-white'
                           }`}
                         />
-                        {!isCompact && <span className="truncate">{item.label}</span>}
+                        <span className={isMobile ? 'truncate' : 'truncate md:hidden lg:inline'}>
+                          {item.label}
+                        </span>
                       </>
                     )}
                   </NavLink>
@@ -199,37 +205,33 @@ export default function AdminLayout() {
 
         {/* Bottom Admin Profile + Sign Out */}
         <div className="border-t border-white/10 p-3">
-          {!isCompact ? (
-            <div className="mb-2 flex items-center gap-3 rounded-xl bg-white/5 p-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#075E46] text-xs font-bold text-white font-heading">
-                {initials}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-white">{user?.fullName}</p>
-                <p className="truncate text-xs text-white/60">Administrator</p>
-              </div>
+          <div
+            className={`mb-2 flex items-center gap-3 rounded-xl bg-white/5 p-2.5 ${
+              isMobile ? '' : 'md:justify-center lg:justify-start'
+            }`}
+          >
+            <div
+              title={user?.fullName || 'Administrator'}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#075E46] font-heading text-xs font-bold text-white"
+            >
+              {initials}
             </div>
-          ) : (
-            <div className="mb-2 flex justify-center">
-              <div
-                title={user?.fullName || 'Administrator'}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#075E46] text-xs font-bold text-white font-heading"
-              >
-                {initials}
-              </div>
+            <div className={isMobile ? 'min-w-0 flex-1' : 'min-w-0 flex-1 md:hidden lg:block'}>
+              <p className="truncate text-sm font-semibold text-white">{user?.fullName}</p>
+              <p className="truncate text-xs text-white/60">Administrator</p>
             </div>
-          )}
+          </div>
 
           <button
             type="button"
             onClick={handleLogout}
-            title={isCompact ? 'Sign out' : undefined}
-            className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-white/75 transition-colors hover:bg-red-500/20 hover:text-red-200 cursor-pointer ${
-              isCompact ? 'justify-center' : ''
+            title={isMobile ? undefined : 'Sign out'}
+            className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-white/75 transition-colors hover:bg-red-500/20 hover:text-red-200 ${
+              isMobile ? '' : 'md:justify-center lg:justify-start'
             }`}
           >
             <LogOut className="h-4 w-4 shrink-0" />
-            {!isCompact && <span>Sign out</span>}
+            <span className={isMobile ? '' : 'md:hidden lg:inline'}>Sign out</span>
           </button>
         </div>
       </div>
@@ -238,15 +240,15 @@ export default function AdminLayout() {
 
   return (
     <div className="flex min-h-screen bg-[#F5F8F6] text-[#172B24]">
-      {/* Desktop Sticky Sidebar */}
-      <aside className="hidden lg:block shrink-0 sticky top-0 h-screen">
+      {/* Desktop & Tablet Sticky Sidebar */}
+      <aside className="sticky top-0 hidden h-screen shrink-0 md:block">
         {renderSidebar(false)}
       </aside>
 
       {/* Mobile Drawer */}
       <AnimatePresence>
         {mobileOpen && (
-          <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div className="fixed inset-0 z-50 flex md:hidden">
             <motion.div
               initial={prefersReducedMotion ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -276,7 +278,7 @@ export default function AdminLayout() {
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden rounded-lg p-2 text-[#64746C] hover:bg-[#F5F8F6] hover:text-[#172B24] cursor-pointer"
+              className="md:hidden rounded-lg p-2 text-[#64746C] hover:bg-[#F5F8F6] hover:text-[#172B24] cursor-pointer"
               aria-label="Open navigation menu"
             >
               <Menu className="h-5 w-5" />

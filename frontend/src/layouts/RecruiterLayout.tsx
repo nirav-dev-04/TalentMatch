@@ -9,8 +9,6 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
   Plus,
   Settings,
   Sparkles,
@@ -81,7 +79,6 @@ export function RecruiterLayout() {
   const location = useLocation();
   const prefersReducedMotion = useReducedMotion();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
 
   const { data: company } = useQuery({
@@ -106,39 +103,42 @@ export function RecruiterLayout() {
   const pageTitle = getPageTitle(location.pathname);
 
   const renderSidebarContent = (isMobile = false) => {
-    const isCompact = collapsed && !isMobile;
-
     return (
       <div
         className={`flex h-full flex-col border-r border-[#DDE7E1] bg-white transition-all duration-200 ${
-          isCompact ? 'w-[76px]' : 'w-[260px]'
+          isMobile ? 'w-[260px]' : 'w-[76px] lg:w-[260px]'
         }`}
       >
-        {/* Top Brand + Collapse */}
-        <div className="flex h-16 items-center justify-between border-b border-[#DDE7E1] px-4">
+        {/* Top Brand */}
+        <div
+          className={`flex h-16 items-center border-b border-[#DDE7E1] ${
+            isMobile ? 'justify-between px-5' : 'justify-center px-2 lg:justify-start lg:px-5'
+          }`}
+        >
           <Link
             to="/recruiter/dashboard"
-            className="flex items-center gap-2.5 overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[#075E46] rounded-lg"
+            className="flex items-center overflow-hidden rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#075E46]"
             onClick={() => setMobileOpen(false)}
           >
-            <TalentMatchLogo iconOnly={isCompact} />
+            {isMobile ? (
+              <TalentMatchLogo />
+            ) : (
+              <>
+                <span className="hidden md:inline-flex lg:hidden">
+                  <TalentMatchLogo iconOnly />
+                </span>
+                <span className="hidden lg:inline-flex">
+                  <TalentMatchLogo />
+                </span>
+              </>
+            )}
           </Link>
 
-          {!isMobile ? (
-            <button
-              type="button"
-              onClick={() => setCollapsed((v) => !v)}
-              title={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
-              aria-label={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="hidden lg:flex h-8 w-8 items-center justify-center rounded-lg text-[#64746C] transition-colors hover:bg-[#E8F4EE] hover:text-[#075E46] cursor-pointer"
-            >
-              {isCompact ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-            </button>
-          ) : (
+          {isMobile && (
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
-              className="lg:hidden p-1.5 rounded-lg text-[#64746C] hover:bg-[#F5F8F6] hover:text-[#172B24] cursor-pointer"
+              className="cursor-pointer rounded-lg p-1.5 text-[#64746C] hover:bg-[#F5F8F6] hover:text-[#172B24] md:hidden"
               aria-label="Close navigation menu"
             >
               <X className="h-5 w-5" />
@@ -147,29 +147,31 @@ export function RecruiterLayout() {
         </div>
 
         {/* Workspace Badge */}
-        {!isCompact && (
-          <div className="px-4 pt-4 pb-1">
-            <div className="rounded-xl bg-[#F5F8F6] border border-[#DDE7E1] px-3 py-2">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#075E46]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#0D8A62]" />
-                Recruiter Workspace
-              </span>
-              {company?.name && (
-                <p className="mt-0.5 truncate text-xs font-medium text-[#172B24]">{company.name}</p>
-              )}
-            </div>
+        <div className={isMobile ? 'px-4 pt-4 pb-1' : 'hidden px-4 pt-4 pb-1 lg:block'}>
+          <div className="rounded-xl border border-[#DDE7E1] bg-[#F5F8F6] px-3 py-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#075E46]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#0D8A62]" />
+              Recruiter Workspace
+            </span>
+            {company?.name && (
+              <p className="mt-0.5 truncate text-xs font-medium text-[#172B24]">{company.name}</p>
+            )}
           </div>
-        )}
+        </div>
 
         {/* Grouped Navigation */}
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Recruiter navigation">
           {navGroups.map((group) => (
             <div key={group.title} className="space-y-1">
-              {!isCompact && (
-                <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#64746C]">
-                  {group.title}
-                </p>
-              )}
+              <p
+                className={
+                  isMobile
+                    ? 'px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#64746C]'
+                    : 'hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#64746C] lg:block'
+                }
+              >
+                {group.title}
+              </p>
               {group.items.map((item) => {
                 const Icon = item.icon;
                 const isMatchingSubroute =
@@ -187,13 +189,13 @@ export function RecruiterLayout() {
                   <NavLink
                     key={item.to}
                     to={item.to}
-                    title={isCompact ? item.label : undefined}
+                    title={isMobile ? undefined : item.label}
                     onClick={() => setMobileOpen(false)}
                     className={({ isActive }) => {
                       const active =
                         isActive || isMatchingSubroute || isJobsSubroute || isCandidatesSubroute;
                       return `group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-                        isCompact ? 'justify-center' : ''
+                        isMobile ? '' : 'md:justify-center lg:justify-start'
                       } ${
                         active
                           ? 'bg-[#E8F4EE] text-[#075E46] font-semibold'
@@ -206,10 +208,12 @@ export function RecruiterLayout() {
                         isActive || isMatchingSubroute || isJobsSubroute || isCandidatesSubroute;
                       return (
                         <>
-                          {active && !isCompact && (
+                          {active && (
                             <span
                               aria-hidden="true"
-                              className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#075E46]"
+                              className={`absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#075E46] ${
+                                isMobile ? '' : 'md:hidden lg:block'
+                              }`}
                             />
                           )}
                           <Icon
@@ -217,7 +221,9 @@ export function RecruiterLayout() {
                               active ? 'text-[#075E46]' : 'text-[#64746C] group-hover:text-[#172B24]'
                             }`}
                           />
-                          {!isCompact && <span className="truncate">{item.label}</span>}
+                          <span className={isMobile ? 'truncate' : 'truncate md:hidden lg:inline'}>
+                            {item.label}
+                          </span>
                         </>
                       );
                     }}
@@ -230,39 +236,33 @@ export function RecruiterLayout() {
 
         {/* Bottom Profile + Sign Out */}
         <div className="border-t border-[#DDE7E1] p-3">
-          {!isCompact ? (
-            <div className="mb-2 flex items-center gap-3 rounded-xl bg-[#F5F8F6] p-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#075E46] text-xs font-bold text-white font-heading">
-                {initials}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-[#172B24]">{user?.fullName}</p>
-                <p className="truncate text-xs text-[#64746C]">
-                  {company?.name || user?.email}
-                </p>
-              </div>
+          <div
+            className={`mb-2 flex items-center gap-3 rounded-xl bg-[#F5F8F6] p-2.5 ${
+              isMobile ? '' : 'md:justify-center lg:justify-start'
+            }`}
+          >
+            <div
+              title={user?.fullName || 'Recruiter'}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#075E46] font-heading text-xs font-bold text-white"
+            >
+              {initials}
             </div>
-          ) : (
-            <div className="mb-2 flex justify-center">
-              <div
-                title={user?.fullName || 'Recruiter'}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#075E46] text-xs font-bold text-white font-heading"
-              >
-                {initials}
-              </div>
+            <div className={isMobile ? 'min-w-0 flex-1' : 'min-w-0 flex-1 md:hidden lg:block'}>
+              <p className="truncate text-sm font-semibold text-[#172B24]">{user?.fullName}</p>
+              <p className="truncate text-xs text-[#64746C]">{company?.name || user?.email}</p>
             </div>
-          )}
+          </div>
 
           <button
             type="button"
             onClick={handleLogout}
-            title={isCompact ? 'Sign out' : undefined}
-            className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-[#64746C] transition-colors hover:bg-red-50 hover:text-[#DC2626] cursor-pointer ${
-              isCompact ? 'justify-center' : ''
+            title={isMobile ? undefined : 'Sign out'}
+            className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-[#64746C] transition-colors hover:bg-red-50 hover:text-[#DC2626] ${
+              isMobile ? '' : 'md:justify-center lg:justify-start'
             }`}
           >
             <LogOut className="h-4 w-4 shrink-0" />
-            {!isCompact && <span>Sign out</span>}
+            <span className={isMobile ? '' : 'md:hidden lg:inline'}>Sign out</span>
           </button>
         </div>
       </div>
@@ -271,15 +271,15 @@ export function RecruiterLayout() {
 
   return (
     <div className="flex min-h-screen bg-[#F5F8F6] text-[#172B24]">
-      {/* Desktop Sticky Sidebar */}
-      <aside className="hidden lg:block shrink-0 sticky top-0 h-screen">
+      {/* Desktop & Tablet Sticky Sidebar */}
+      <aside className="sticky top-0 hidden h-screen shrink-0 md:block">
         {renderSidebarContent(false)}
       </aside>
 
       {/* Mobile Drawer */}
       <AnimatePresence>
         {mobileOpen && (
-          <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div className="fixed inset-0 z-50 flex md:hidden">
             <motion.div
               initial={prefersReducedMotion ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -309,7 +309,7 @@ export function RecruiterLayout() {
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden rounded-lg p-2 text-[#64746C] hover:bg-[#F5F8F6] hover:text-[#172B24] cursor-pointer"
+              className="md:hidden rounded-lg p-2 text-[#64746C] hover:bg-[#F5F8F6] hover:text-[#172B24] cursor-pointer"
               aria-label="Open navigation menu"
             >
               <Menu className="h-5 w-5" />
