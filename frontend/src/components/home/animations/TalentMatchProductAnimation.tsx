@@ -1,6 +1,5 @@
-import { Pause, Play, RotateCcw } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMotionPreferences } from '../../../hooks/useMotionPreferences';
 import { AnimatedLogo } from '../../branding/AnimatedLogo';
 import { AnimatedCursor } from './AnimatedCursor';
@@ -12,83 +11,137 @@ import { ResumeIntelligenceCard } from './ResumeIntelligenceCard';
 
 export function TalentMatchProductAnimation() {
   const { prefersReducedMotion } = useMotionPreferences();
-  const [cycleKey, setCycleKey] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
-  const [isActivated, setIsActivated] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const timerRef = useRef<number | null>(null);
 
+  const [isTouchDevice, setIsTouchDevice] = useState(false);
+  const [isEngaged, setIsEngaged] = useState(false);
+  const [isActivated, setIsActivated] = useState(false);
+  const [sequenceKey, setSequenceKey] = useState(0);
+  const [touchHasPlayed, setTouchHasPlayed] = useState(false);
+
+  // Detect hover-less touch devices
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(hover: none), (pointer: coarse)');
+    const update = () => setIsTouchDevice(mq.matches);
+    update();
+    mq.addEventListener?.('change', update);
+    return () => mq.removeEventListener?.('change', update);
+  }, []);
+
+  const clearActivationTimer = () => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  };
+
+  // Reduced motion: show clean completed state immediately
   useEffect(() => {
     if (prefersReducedMotion) {
+      clearActivationTimer();
+      setIsEngaged(false);
       setIsActivated(true);
+    }
+  }, [prefersReducedMotion]);
+
+  // Touchscreen devices without hover: play once on viewport entry, then rest statically
+  useEffect(() => {
+    if (!isTouchDevice || prefersReducedMotion || touchHasPlayed) return;
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setIsEngaged(true);
+      setIsActivated(true);
+      setTouchHasPlayed(true);
       return;
     }
 
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setTouchHasPlayed(true);
+          setIsEngaged(true);
+          setSequenceKey((k) => k + 1);
+          clearActivationTimer();
+          timerRef.current = window.setTimeout(() => {
+            setIsActivated(true);
+          }, 1200);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.25 }
+    );
+
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      clearActivationTimer();
+    };
+  }, [isTouchDevice, prefersReducedMotion, touchHasPlayed]);
+
+  useEffect(() => () => clearActivationTimer(), []);
+
+  const handleEnter = () => {
+    if (prefersReducedMotion || isTouchDevice) return;
+    clearActivationTimer();
     setIsActivated(false);
-    const timer = window.setTimeout(() => {
+    setIsEngaged(true);
+    setSequenceKey((k) => k + 1);
+    timerRef.current = window.setTimeout(() => {
       setIsActivated(true);
-    }, 3900);
-
-    return () => window.clearTimeout(timer);
-  }, [cycleKey, prefersReducedMotion]);
-
-  const handleReplay = () => {
-    setIsPaused(false);
-    setCycleKey((k) => k + 1);
+    }, 1150);
   };
 
+  const handleLeave = () => {
+    if (prefersReducedMotion || isTouchDevice) return;
+    clearActivationTimer();
+    setIsEngaged(false);
+    setIsActivated(false);
+  };
+
+  const allowFloat = isEngaged && !isTouchDevice && !prefersReducedMotion;
+
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-[#DDE7E1] bg-white p-4 sm:p-6 shadow-[0_20px_50px_-20px_rgba(16,44,36,0.16)]">
+    <div
+      ref={containerRef}
+      tabIndex={0}
+      role="region"
+      aria-label="TalentMatch interactive product showcase"
+      onMouseEnter={handleEnter}
+      onMouseLeave={handleLeave}
+      onFocus={handleEnter}
+      onBlur={handleLeave}
+      className="relative overflow-hidden rounded-3xl border border-[#DDE7E1] bg-white p-4 sm:p-6 shadow-[0_20px_50px_-20px_rgba(16,44,36,0.16)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#075E46]"
+    >
       <ProductAnimationBackground />
 
-      {/* Top Controls (Accessible Pause & Replay) */}
+      {/* Top Label Only (no Pause/Replay controls) */}
       <div className="relative z-20 mb-3 flex items-center justify-between gap-2">
         <span className="rounded-full border border-[#DDE7E1] bg-white/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#075E46]">
           Interactive Product Showcase
         </span>
-
-        {!prefersReducedMotion && (
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setIsPaused((p) => !p)}
-              aria-label={isPaused ? 'Resume animation' : 'Pause animation'}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#DDE7E1] bg-white/95 px-2.5 py-1 text-[11px] font-medium text-[#172720] hover:border-[#075E46] hover:text-[#075E46] cursor-pointer"
-            >
-              {isPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
-              <span>{isPaused ? 'Play' : 'Pause'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleReplay}
-              aria-label="Replay animation"
-              className="inline-flex items-center gap-1 rounded-lg border border-[#DDE7E1] bg-white/95 px-2.5 py-1 text-[11px] font-medium text-[#172720] hover:border-[#075E46] hover:text-[#075E46] cursor-pointer"
-            >
-              <RotateCcw className="h-3 w-3" />
-              <span>Replay</span>
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Desktop Layered Composition (xl+) / Tablet & Mobile Clean Grid (< xl) */}
-      <div key={cycleKey} className="relative z-10 xl:min-h-[430px]">
-        <AnimatedCursor isPaused={isPaused} />
+      <div className="relative z-10 xl:min-h-[430px]">
+        <AnimatedCursor key={`cursor-${sequenceKey}`} active={allowFloat} />
 
         {/* Central Dimensional TalentMatch Logo */}
         <div className="mb-4 flex justify-center xl:mb-0 xl:absolute xl:left-1/2 xl:top-1/2 xl:-translate-x-1/2 xl:-translate-y-1/2 xl:z-20">
           <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.84 }}
             animate={
-              prefersReducedMotion || isPaused
+              prefersReducedMotion
                 ? { opacity: 1, scale: 1, y: 0 }
-                : { opacity: 1, scale: 1, y: [0, -4, 0] }
+                : allowFloat
+                  ? { opacity: 1, scale: 1.06, y: [0, -4, 0] }
+                  : { opacity: 1, scale: 1, y: 0 }
             }
             transition={{
-              opacity: { duration: 0.45 },
-              scale: { type: 'spring', stiffness: 180, damping: 18 },
-              y:
-                prefersReducedMotion || isPaused
-                  ? { duration: 0.2 }
-                  : { repeat: Infinity, duration: 5, ease: 'easeInOut' },
+              scale: { type: 'spring', stiffness: 240, damping: 18 },
+              y: allowFloat
+                ? { repeat: Infinity, duration: 4.8, ease: 'easeInOut' }
+                : { duration: 0.35, ease: 'easeOut' },
             }}
             className="flex h-24 w-24 items-center justify-center rounded-3xl border border-[#075E46]/20 bg-white shadow-[0_18px_38px_-10px_rgba(7,94,70,0.32)]"
           >
@@ -100,22 +153,34 @@ export function TalentMatchProductAnimation() {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:block">
           {/* Top Left: Resume Intelligence */}
           <div className="xl:absolute xl:left-1 xl:top-2 xl:z-10">
-            <ResumeIntelligenceCard isPaused={isPaused} />
+            <ResumeIntelligenceCard
+              isEngaged={isEngaged}
+              allowFloat={allowFloat}
+              sequenceKey={sequenceKey}
+            />
           </div>
 
           {/* Top Right: AI Matching Preview */}
           <div className="xl:absolute xl:right-1 xl:top-3 xl:z-10">
-            <MatchingPreviewCard isActivated={isActivated} isPaused={isPaused} />
+            <MatchingPreviewCard
+              isEngaged={isEngaged}
+              isActivated={isActivated}
+              allowFloat={allowFloat}
+            />
           </div>
 
           {/* Bottom Left: Interview Scheduling */}
           <div className="xl:absolute xl:left-2 xl:bottom-2 xl:z-10">
-            <InterviewPreviewCard isPaused={isPaused} />
+            <InterviewPreviewCard isEngaged={isEngaged} allowFloat={allowFloat} />
           </div>
 
           {/* Bottom Right: Application Timeline */}
           <div className="xl:absolute xl:right-1 xl:bottom-2 xl:z-10">
-            <ApplicationTimelineCard isActivated={isActivated} isPaused={isPaused} />
+            <ApplicationTimelineCard
+              isEngaged={isEngaged}
+              isActivated={isActivated}
+              allowFloat={allowFloat}
+            />
           </div>
         </div>
       </div>

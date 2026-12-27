@@ -2,16 +2,16 @@ import { motion } from 'motion/react';
 import { useMotionPreferences } from '../../../hooks/useMotionPreferences';
 
 interface AnimatedCursorProps {
-  isPaused: boolean;
+  active: boolean;
 }
 
 /**
- * Decorative, non-interactive pointer that demonstrates hovering and clicking
- * the AI Match Analysis card between 3.1s and 4.6s, then fades out cleanly.
+ * Decorative, non-interactive pointer that glides to the AI Match Analysis card
+ * when the showcase is hovered, demonstrates a click ripple, and fades out cleanly.
  */
-export function AnimatedCursor({ isPaused }: AnimatedCursorProps) {
+export function AnimatedCursor({ active }: AnimatedCursorProps) {
   const { prefersReducedMotion } = useMotionPreferences();
-  if (prefersReducedMotion || isPaused) return null;
+  if (prefersReducedMotion || !active) return null;
 
   return (
     <motion.div
@@ -25,13 +25,12 @@ export function AnimatedCursor({ isPaused }: AnimatedCursorProps) {
         scale: [0.9, 1, 0.86, 1, 0.95],
       }}
       transition={{
-        duration: 1.5,
-        delay: 3.1,
+        duration: 1.45,
+        delay: 0.35,
         times: [0, 0.45, 0.62, 0.78, 1],
         ease: 'easeInOut',
       }}
     >
-      {/* Pointer SVG */}
       <svg
         width="24"
         height="24"
@@ -48,11 +47,10 @@ export function AnimatedCursor({ isPaused }: AnimatedCursorProps) {
         />
       </svg>
 
-      {/* Subtle click ripple */}
       <motion.span
         initial={{ opacity: 0, scale: 0.4 }}
         animate={{ opacity: [0, 0.7, 0], scale: [0.4, 1.8, 2.2] }}
-        transition={{ duration: 0.55, delay: 3.85, ease: 'easeOut' }}
+        transition={{ duration: 0.5, delay: 1.05, ease: 'easeOut' }}
         className="absolute -left-2 -top-2 h-6 w-6 rounded-full border-2 border-[#14966D]"
       />
     </motion.div>

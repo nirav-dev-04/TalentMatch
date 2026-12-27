@@ -5,11 +5,16 @@ import { MOTION_EASE } from '../../../lib/motionVariants';
 import { AnimatedCounter } from '../../motion/AnimatedCounter';
 
 interface MatchingPreviewCardProps {
+  isEngaged: boolean;
   isActivated: boolean;
-  isPaused: boolean;
+  allowFloat: boolean;
 }
 
-export function MatchingPreviewCard({ isActivated, isPaused }: MatchingPreviewCardProps) {
+export function MatchingPreviewCard({
+  isEngaged,
+  isActivated,
+  allowFloat,
+}: MatchingPreviewCardProps) {
   const { prefersReducedMotion } = useMotionPreferences();
   const skip = prefersReducedMotion;
 
@@ -20,26 +25,27 @@ export function MatchingPreviewCard({ isActivated, isPaused }: MatchingPreviewCa
 
   return (
     <motion.div
-      initial={skip ? false : { opacity: 0, y: 18, scale: 0.96, rotate: 2.5 }}
       animate={
         skip
           ? { opacity: 1, y: 0, scale: 1, rotate: 1.5 }
-          : isPaused
-            ? { opacity: 1, y: 0, scale: 1, rotate: 1.5 }
-            : {
+          : allowFloat
+            ? {
                 opacity: 1,
-                scale: isActivated ? [1, 1.02, 1] : 1,
-                rotate: 1.5,
+                scale: isActivated ? 1.02 : 1,
+                rotate: 2.5,
                 y: [0, 5, 0],
               }
+            : { opacity: 1, y: 0, scale: 1, rotate: 1.5 }
       }
       transition={{
-        opacity: { duration: 0.45, delay: 1.2, ease: MOTION_EASE },
-        scale: { duration: 0.35, ease: MOTION_EASE },
-        y: isPaused || skip ? { duration: 0.45, delay: 1.2 } : { repeat: Infinity, duration: 6, delay: 1.8, ease: 'easeInOut' },
+        rotate: { type: 'spring', stiffness: 200, damping: 20 },
+        scale: { type: 'spring', stiffness: 240, damping: 20 },
+        y: allowFloat
+          ? { repeat: Infinity, duration: 5.6, ease: 'easeInOut' }
+          : { duration: 0.35, ease: MOTION_EASE },
       }}
       className={`w-full xl:w-[254px] rounded-2xl border bg-white p-3.5 transition-colors shadow-[0_14px_34px_-12px_rgba(16,44,36,0.16)] ${
-        isActivated ? 'border-[#14966D]' : 'border-[#DDE7E1]'
+        isEngaged && isActivated ? 'border-[#14966D]' : 'border-[#DDE7E1]'
       }`}
     >
       <div className="flex items-center justify-between gap-2">
@@ -66,9 +72,8 @@ export function MatchingPreviewCard({ isActivated, isPaused }: MatchingPreviewCa
               strokeWidth="4.5"
               strokeLinecap="round"
               strokeDasharray={circumference}
-              initial={{ strokeDashoffset: skip ? dashOffset : circumference }}
               animate={{ strokeDashoffset: dashOffset }}
-              transition={{ duration: 0.75, ease: MOTION_EASE }}
+              transition={{ duration: 0.65, ease: MOTION_EASE }}
             />
           </svg>
           <span className="absolute font-heading text-xs font-extrabold text-[#075E46] tabular-nums">
@@ -86,7 +91,11 @@ export function MatchingPreviewCard({ isActivated, isPaused }: MatchingPreviewCa
       </div>
 
       <div className="mt-2.5 flex flex-wrap gap-1 border-t border-[#DDE7E1] pt-2">
-        <span className="rounded bg-[#E8F3ED] px-1.5 py-0.5 text-[10px] font-medium text-[#075E46]">
+        <span
+          className={`rounded px-1.5 py-0.5 text-[10px] font-medium transition-colors ${
+            isActivated ? 'bg-[#075E46] text-white' : 'bg-[#E8F3ED] text-[#075E46]'
+          }`}
+        >
           C# · React
         </span>
         <span className="inline-flex items-center gap-0.5 rounded border border-[#DDE7E1] bg-[#F7F7F2] px-1.5 py-0.5 text-[10px] text-[#64746C]">
