@@ -11,6 +11,9 @@ import { JobSearchPage } from '../../pages/jobs/JobSearchPage';
 import { CandidateApplicationDetailsPage } from '../../pages/candidate/CandidateApplicationDetailsPage';
 import { ProblemsSolutionsSection } from '../home/ProblemsSolutionsSection';
 import { ProductWorkflowSection } from '../home/ProductWorkflowSection';
+import { MatchingEngineSection } from '../home/MatchingEngineSection';
+import { HowItWorksSection } from '../home/HowItWorksSection';
+import { calculateWeightedRelevance } from '../home/animations/AnimatedScoreBreakdown';
 import { jobService } from '../../services/jobService';
 import { applicationService } from '../../services/applicationService';
 import { interviewService } from '../../services/interviewService';
@@ -297,5 +300,43 @@ describe('Phase 9.9 UI & Workflow Regression Tests', () => {
     fireEvent.mouseEnter(step2);
     expect(screen.getByText(/Remote & Hybrid Roles/i)).toBeInTheDocument();
     fireEvent.mouseLeave(step2);
+  });
+
+  it('computes mathematically consistent weighted relevance and switches tabs in MatchingEngineSection', () => {
+    expect(
+      calculateWeightedRelevance([
+        { label: 'Required Skills (60%)', weight: 0.6, score: 90 },
+        { label: 'Relevant Experience (15%)', weight: 0.15, score: 80 },
+        { label: 'Project & Work Evidence (15%)', weight: 0.15, score: 85 },
+        { label: 'Preferred Skills (10%)', weight: 0.1, score: 65 },
+      ])
+    ).toBe(85.25);
+
+    render(<MatchingEngineSection />);
+    expect(screen.queryByRole('button', { name: /pause|replay|start animation/i })).not.toBeInTheDocument();
+    expect(screen.getByText('Junior ASP.NET Core Developer')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Frontend Engineer' }));
+    expect(screen.getByText('Frontend TypeScript Engineer')).toBeInTheDocument();
+    expect(screen.getByText('TanStack Query')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Full-Stack Developer' }));
+    expect(screen.getByText('Full-Stack Software Engineer')).toBeInTheDocument();
+  });
+
+  it('renders 6 stages in HowItWorksSection and updates shared stage preview on interaction', async () => {
+    render(<HowItWorksSection />);
+    expect(screen.queryByRole('button', { name: /pause|replay|start animation/i })).not.toBeInTheDocument();
+
+    expect(screen.getAllByText(/Stage 01/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Stage 06/i)).toBeInTheDocument();
+
+    const stage4Btn = screen.getByRole('button', { name: /Stage 04/i });
+    fireEvent.click(stage4Btn);
+    expect(await screen.findByText(/Deterministic Compatibility/i)).toBeInTheDocument();
+
+    const stage6Btn = screen.getByRole('button', { name: /Stage 06/i });
+    fireEvent.click(stage6Btn);
+    expect(await screen.findByText(/Formal Offer Letter/i)).toBeInTheDocument();
   });
 });
