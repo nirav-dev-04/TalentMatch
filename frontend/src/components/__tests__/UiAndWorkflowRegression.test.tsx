@@ -475,8 +475,10 @@ describe('Phase 9.9 UI & Workflow Regression Tests', () => {
     expect(screen.getByText('PM')).toBeInTheDocument();
 
     // GoogleSignInButton gracefully disables when VITE_GOOGLE_CLIENT_ID is unset
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', '');
     render(<GoogleSignInButton onCredential={vi.fn()} />);
     expect(screen.getByLabelText('Google sign-in unavailable')).toBeInTheDocument();
+    vi.unstubAllEnvs();
   });
 
   it('includes Google sign-in section on Candidate/Recruiter LoginPage and excludes it from AdminLoginPage', () => {
