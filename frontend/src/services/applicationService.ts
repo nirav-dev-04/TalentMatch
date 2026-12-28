@@ -1,4 +1,4 @@
-import { apiClient } from './api';
+import { apiClient, createIdempotencyKey } from './api';
 import type {
   ApplicationStatus,
   CandidateApplicationDetails,
@@ -14,9 +14,14 @@ import type { PagedResult } from '../types/companyAndJob';
 export const applicationService = {
   apply: async (
     jobId: string,
-    payload: { resumeId: string; coverLetter?: string }
+    payload: { resumeId: string; coverLetter?: string },
+    idempotencyKey?: string
   ): Promise<CandidateApplicationDetails> =>
-    (await apiClient.post<CandidateApplicationDetails>(`/api/jobs/${jobId}/apply`, payload)).data,
+    (
+      await apiClient.post<CandidateApplicationDetails>(`/api/jobs/${jobId}/apply`, payload, {
+        headers: { 'Idempotency-Key': idempotencyKey ?? createIdempotencyKey() },
+      })
+    ).data,
 
   getCandidateApplications: async (params: {
     search?: string;
@@ -45,9 +50,16 @@ export const applicationService = {
 
   reapply: async (
     id: string,
-    payload?: { resumeId?: string; coverLetter?: string }
+    payload?: { resumeId?: string; coverLetter?: string },
+    idempotencyKey?: string
   ): Promise<CandidateApplicationDetails> =>
-    (await apiClient.post<CandidateApplicationDetails>(`/api/applications/${id}/reapply`, payload ?? {})).data,
+    (
+      await apiClient.post<CandidateApplicationDetails>(
+        `/api/applications/${id}/reapply`,
+        payload ?? {},
+        { headers: { 'Idempotency-Key': idempotencyKey ?? createIdempotencyKey() } }
+      )
+    ).data,
 
   getCandidateDashboardSummary: async (): Promise<CandidateDashboardSummary> =>
     (await apiClient.get<CandidateDashboardSummary>('/api/candidates/me/dashboard')).data,

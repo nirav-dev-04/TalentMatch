@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228063548_BackendPerformanceOptimization";
+    public override string LastMigrationId => "20261228064909_ConcurrencyAndIdempotencyHardening";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -526,6 +526,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(60)
                     .HasColumnType("character varying(60)");
 
+                b.Property<Guid>("ConcurrencyStamp")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uuid");
+
                 b.Property<string>("ContactEmail")
                     .IsRequired()
                     .HasMaxLength(256)
@@ -684,6 +688,63 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CandidateProfileId");
 
                 b.ToTable("Experiences");
+            });
+
+        modelBuilder.Entity("TalentMatch.Domain.Entities.IdempotencyRecord", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("IdempotencyKey")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<string>("Operation")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)");
+
+                b.Property<string>("RequestHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<Guid?>("ResourceId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ResponseBodyJson")
+                    .HasColumnType("text");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(24)
+                    .HasColumnType("character varying(24)");
+
+                b.Property<int?>("StatusCode")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ExpiresAt");
+
+                b.HasIndex("UserId", "Operation", "IdempotencyKey")
+                    .IsUnique();
+
+                b.ToTable("IdempotencyRecords");
             });
 
         modelBuilder.Entity("TalentMatch.Domain.Entities.Interview", b =>
@@ -850,6 +911,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<Guid>("CompanyId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("ConcurrencyStamp")
+                    .IsConcurrencyToken()
                     .HasColumnType("uuid");
 
                 b.Property<DateTime>("CreatedAt")
@@ -1448,6 +1513,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("ConcurrencyStamp")
+                    .IsConcurrencyToken()
                     .HasColumnType("uuid");
 
                 b.Property<DateTime>("CreatedAt")

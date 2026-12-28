@@ -91,6 +91,7 @@ public static class DependencyInjection
         services.AddScoped<IJobModerationService, JobModerationAndReportService>();
         services.AddScoped<IJobReportService, JobModerationAndReportService>();
         services.AddScoped<IAiMonitoringService, AiMonitoringService>();
+        services.AddScoped<IIdempotencyService, IdempotencyService>();
         services.AddSingleton<IFileStorageService, LocalFileStorageService>();
         services.AddSingleton<IAvatarStorageService, LocalAvatarStorageService>();
         services.AddHostedService<AiBackgroundWorker>();

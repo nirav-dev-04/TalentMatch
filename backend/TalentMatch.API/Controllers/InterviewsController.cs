@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TalentMatch.API.Extensions;
 using TalentMatch.Application.Common;
 using TalentMatch.Application.DTOs.Interviews;
 using TalentMatch.Application.Interfaces;
@@ -11,10 +12,14 @@ namespace TalentMatch.API.Controllers;
 public class InterviewsController : ApiControllerBase
 {
     private readonly IInterviewService _interviewService;
+    private readonly IIdempotencyService _idempotencyService;
 
-    public InterviewsController(IInterviewService interviewService)
+    public InterviewsController(
+        IInterviewService interviewService,
+        IIdempotencyService idempotencyService)
     {
         _interviewService = interviewService;
+        _idempotencyService = idempotencyService;
     }
 
     [HttpPost("api/applications/{id:guid}/interviews")]
@@ -28,10 +33,23 @@ public class InterviewsController : ApiControllerBase
         var userId = TryGetUserId();
         if (userId is null) return Unauthorized();
 
-        var result = await _interviewService.ScheduleAsync(userId.Value, id, dto, cancellationToken);
-        if (!result.IsSuccess || result.Value is null) return ToProblemResult(result.Error!);
+        return await this.ExecuteIdempotentAsync(
+            _idempotencyService,
+            userId.Value,
+            $"POST:/api/applications/{id}/interviews",
+            dto,
+            async () =>
+            {
+                var result = await _interviewService.ScheduleAsync(userId.Value, id, dto, cancellationToken);
+                if (!result.IsSuccess || result.Value is null)
+                {
+                    return (ToProblemResult(result.Error!), null, (int)result.Error!.Type, null);
+                }
 
-        return CreatedAtAction(nameof(GetById), new { id = result.Value.Id }, result.Value);
+                var created = CreatedAtAction(nameof(GetById), new { id = result.Value.Id }, result.Value);
+                return (created, result.Value, StatusCodes.Status201Created, result.Value.Id);
+            },
+            cancellationToken);
     }
 
     [HttpGet("api/recruiter/interviews")]

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TalentMatch.API.Extensions;
 using TalentMatch.Application.DTOs.Interviews;
 using TalentMatch.Application.Interfaces;
 
@@ -9,10 +10,14 @@ namespace TalentMatch.API.Controllers;
 public class OffersController : ApiControllerBase
 {
     private readonly IOfferService _offerService;
+    private readonly IIdempotencyService _idempotencyService;
 
-    public OffersController(IOfferService offerService)
+    public OffersController(
+        IOfferService offerService,
+        IIdempotencyService idempotencyService)
     {
         _offerService = offerService;
+        _idempotencyService = idempotencyService;
     }
 
     [HttpPost("api/applications/{id:guid}/offers")]
@@ -26,10 +31,23 @@ public class OffersController : ApiControllerBase
         var userId = TryGetUserId();
         if (userId is null) return Unauthorized();
 
-        var result = await _offerService.IssueOfferAsync(userId.Value, id, dto, cancellationToken);
-        if (!result.IsSuccess || result.Value is null) return ToProblemResult(result.Error!);
+        return await this.ExecuteIdempotentAsync(
+            _idempotencyService,
+            userId.Value,
+            $"POST:/api/applications/{id}/offers",
+            dto,
+            async () =>
+            {
+                var result = await _offerService.IssueOfferAsync(userId.Value, id, dto, cancellationToken);
+                if (!result.IsSuccess || result.Value is null)
+                {
+                    return (ToProblemResult(result.Error!), null, (int)result.Error!.Type, null);
+                }
 
-        return CreatedAtAction(nameof(GetById), new { id = result.Value.Id }, result.Value);
+                var created = CreatedAtAction(nameof(GetById), new { id = result.Value.Id }, result.Value);
+                return (created, result.Value, StatusCodes.Status201Created, result.Value.Id);
+            },
+            cancellationToken);
     }
 
     [HttpGet("api/applications/{id:guid}/offers")]
@@ -73,7 +91,21 @@ public class OffersController : ApiControllerBase
         var userId = TryGetUserId();
         if (userId is null) return Unauthorized();
 
-        return FromResult(await _offerService.AcceptOfferAsync(userId.Value, id, cancellationToken));
+        return await this.ExecuteIdempotentAsync(
+            _idempotencyService,
+            userId.Value,
+            $"PATCH:/api/offers/{id}/accept",
+            new { offerId = id },
+            async () =>
+            {
+                var result = await _offerService.AcceptOfferAsync(userId.Value, id, cancellationToken);
+                if (!result.IsSuccess || result.Value is null)
+                {
+                    return (ToProblemResult(result.Error!), null, (int)result.Error!.Type, null);
+                }
+                return (Ok(result.Value), result.Value, StatusCodes.Status200OK, result.Value.Id);
+            },
+            cancellationToken);
     }
 
     [HttpPatch("api/offers/{id:guid}/decline")]
@@ -106,7 +138,21 @@ public class OffersController : ApiControllerBase
         var userId = TryGetUserId();
         if (userId is null) return Unauthorized();
 
-        var result = await _offerService.ConfirmHireAsync(userId.Value, id, cancellationToken);
-        return result.IsSuccess ? Ok(new { hired = true }) : ToProblemResult(result.Error!);
+        return await this.ExecuteIdempotentAsync(
+            _idempotencyService,
+            userId.Value,
+            $"PATCH:/api/applications/{id}/confirm-hire",
+            new { applicationId = id },
+            async () =>
+            {
+                var result = await _offerService.ConfirmHireAsync(userId.Value, id, cancellationToken);
+                if (!result.IsSuccess)
+                {
+                    return (ToProblemResult(result.Error!), null, (int)result.Error!.Type, null);
+                }
+                var body = new { hired = true };
+                return (Ok(body), body, StatusCodes.Status200OK, id);
+            },
+            cancellationToken);
     }
 }

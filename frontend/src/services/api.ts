@@ -15,6 +15,13 @@ export function getAccessToken(): string | null {
   return inMemoryAccessToken;
 }
 
+export function createIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   headers: {

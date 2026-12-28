@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TalentMatch.API.Extensions;
 using TalentMatch.Application.Common;
 using TalentMatch.Application.DTOs.Applications;
 using TalentMatch.Application.Interfaces;
@@ -11,10 +12,14 @@ namespace TalentMatch.API.Controllers;
 public class ApplicationsController : ApiControllerBase
 {
     private readonly IApplicationService _applicationService;
+    private readonly IIdempotencyService _idempotencyService;
 
-    public ApplicationsController(IApplicationService applicationService)
+    public ApplicationsController(
+        IApplicationService applicationService,
+        IIdempotencyService idempotencyService)
     {
         _applicationService = applicationService;
+        _idempotencyService = idempotencyService;
     }
 
     [HttpPost("api/jobs/{jobId:guid}/apply")]
@@ -29,10 +34,23 @@ public class ApplicationsController : ApiControllerBase
         var userId = TryGetUserId();
         if (userId is null) return Unauthorized();
 
-        var result = await _applicationService.ApplyAsync(userId.Value, jobId, dto, cancellationToken);
-        if (!result.IsSuccess || result.Value is null) return ToProblemResult(result.Error!);
+        return await this.ExecuteIdempotentAsync(
+            _idempotencyService,
+            userId.Value,
+            $"POST:/api/jobs/{jobId}/apply",
+            dto,
+            async () =>
+            {
+                var result = await _applicationService.ApplyAsync(userId.Value, jobId, dto, cancellationToken);
+                if (!result.IsSuccess || result.Value is null)
+                {
+                    return (ToProblemResult(result.Error!), null, (int)result.Error!.Type, null);
+                }
 
-        return CreatedAtAction(nameof(GetCandidateApplicationById), new { id = result.Value.Id }, result.Value);
+                var created = CreatedAtAction(nameof(GetCandidateApplicationById), new { id = result.Value.Id }, result.Value);
+                return (created, result.Value, StatusCodes.Status201Created, result.Value.Id);
+            },
+            cancellationToken);
     }
 
     [HttpGet("api/applications/me")]
@@ -97,7 +115,22 @@ public class ApplicationsController : ApiControllerBase
         var userId = TryGetUserId();
         if (userId is null) return Unauthorized();
 
-        return FromResult(await _applicationService.ReapplyAsync(userId.Value, id, dto, cancellationToken));
+        return await this.ExecuteIdempotentAsync(
+            _idempotencyService,
+            userId.Value,
+            $"POST:/api/applications/{id}/reapply",
+            dto,
+            async () =>
+            {
+                var result = await _applicationService.ReapplyAsync(userId.Value, id, dto, cancellationToken);
+                if (!result.IsSuccess || result.Value is null)
+                {
+                    return (ToProblemResult(result.Error!), null, (int)result.Error!.Type, null);
+                }
+
+                return (Ok(result.Value), result.Value, StatusCodes.Status200OK, result.Value.Id);
+            },
+            cancellationToken);
     }
 
     [HttpGet("api/recruiter/applications")]

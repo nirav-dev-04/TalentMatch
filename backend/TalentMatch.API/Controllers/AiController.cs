@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TalentMatch.API.Extensions;
 using TalentMatch.Application.Common;
 using TalentMatch.Application.DTOs.AI;
 using TalentMatch.Application.Interfaces;
@@ -15,19 +16,22 @@ public class AiController : ApiControllerBase
     private readonly IJobDescriptionParser _jdParser;
     private readonly IMatchingService _matchingService;
     private readonly IJobRecommendationService _recommendationService;
+    private readonly IIdempotencyService _idempotencyService;
 
     public AiController(
         IResumeParser resumeParser,
         IJobDescriptionGenerator jdGenerator,
         IJobDescriptionParser jdParser,
         IMatchingService matchingService,
-        IJobRecommendationService recommendationService)
+        IJobRecommendationService recommendationService,
+        IIdempotencyService idempotencyService)
     {
         _resumeParser = resumeParser;
         _jdGenerator = jdGenerator;
         _jdParser = jdParser;
         _matchingService = matchingService;
         _recommendationService = recommendationService;
+        _idempotencyService = idempotencyService;
     }
 
     [HttpPost("api/resumes/{id:guid}/parse")]
@@ -132,10 +136,23 @@ public class AiController : ApiControllerBase
         var userId = TryGetUserId();
         if (userId is null) return Unauthorized();
 
-        var result = await _matchingService.QueueBulkJobMatchingAsync(userId.Value, id, cancellationToken);
-        if (!result.IsSuccess) return ToProblemResult(result.Error!);
+        return await this.ExecuteIdempotentAsync(
+            _idempotencyService,
+            userId.Value,
+            $"POST:/api/jobs/{id}/matching/run",
+            new { jobId = id },
+            async () =>
+            {
+                var result = await _matchingService.QueueBulkJobMatchingAsync(userId.Value, id, cancellationToken);
+                if (!result.IsSuccess)
+                {
+                    return (ToProblemResult(result.Error!), null, (int)result.Error!.Type, null);
+                }
 
-        return Accepted(new { jobId = id, status = result.Value });
+                var body = new { jobId = id, status = result.Value };
+                return (Accepted(body), body, StatusCodes.Status202Accepted, id);
+            },
+            cancellationToken);
     }
 
     [HttpGet("api/jobs/{id:guid}/matching/results")]
