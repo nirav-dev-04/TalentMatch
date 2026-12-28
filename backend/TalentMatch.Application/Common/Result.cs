@@ -7,7 +7,8 @@ public enum ErrorType
     Forbidden = 403,
     NotFound = 404,
     Conflict = 409,
-    Locked = 423
+    Locked = 423,
+    ServiceUnavailable = 503
 }
 
 public sealed record ServiceError(ErrorType Type, string Title, string Detail, IDictionary<string, string[]>? Errors = null);

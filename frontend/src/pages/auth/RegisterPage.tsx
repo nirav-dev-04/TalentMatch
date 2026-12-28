@@ -7,6 +7,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { AuthErrorMessage } from '../../components/auth/AuthErrorMessage';
 import { AuthLayout } from '../../components/auth/AuthLayout';
+import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { PasswordInput } from '../../components/auth/PasswordInput';
 import { getDashboardPathForRole, useAuth } from '../../features/auth/AuthContext';
 import { extractApiErrorMessage } from '../../services/api';
@@ -33,7 +34,7 @@ const registerSchema = z
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
 export function RegisterPage({ fixedRole = 'Candidate' }: { fixedRole?: 'Candidate' | 'Recruiter' }) {
-  const { register: registerUser } = useAuth();
+  const { register: registerUser, googleAuth } = useAuth();
   const navigate = useNavigate();
   const prefersReducedMotion = useReducedMotion();
   const [apiError, setApiError] = useState<string | null>(null);
@@ -72,6 +73,23 @@ export function RegisterPage({ fixedRole = 'Candidate' }: { fixedRole?: 'Candida
     }
   };
 
+  const handleGoogleRegister = async (idToken: string, nonce?: string) => {
+    setApiError(null);
+    try {
+      const user = await googleAuth({
+        idToken,
+        intent: 'register',
+        role: fixedRole,
+        nonce,
+      });
+      navigate(getDashboardPathForRole(user.role), { replace: true });
+    } catch (error) {
+      setApiError(
+        extractApiErrorMessage(error, 'Unable to register with Google. Please try again.')
+      );
+    }
+  };
+
   const isRecruiter = fixedRole === 'Recruiter';
   const heading = isRecruiter ? 'Create Recruiter Account' : 'Create Candidate Account';
   const subtitle = isRecruiter
@@ -92,6 +110,21 @@ export function RegisterPage({ fixedRole = 'Candidate' }: { fixedRole?: 'Candida
         </div>
 
         <AuthErrorMessage message={apiError} />
+
+        <GoogleSignInButton
+          mode="signup"
+          onCredential={handleGoogleRegister}
+          onError={(msg) => setApiError(msg)}
+          disabled={isSubmitting}
+        />
+
+        <div className="relative flex items-center py-1">
+          <div className="flex-grow border-t border-[#DDE7E1]" />
+          <span className="mx-3 shrink-0 text-xs font-medium text-[#64746C]">
+            or continue with email
+          </span>
+          <div className="flex-grow border-t border-[#DDE7E1]" />
+        </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5" noValidate>
           <div className="space-y-1.5">

@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224045732_Phase61AiLiveIntegration";
+    public override string LastMigrationId => "20261228055843_GoogleAuthenticationAndUserAvatars";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1621,12 +1621,26 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("AccessFailedCount")
                     .HasColumnType("integer");
 
+                b.Property<string>("AvatarPreference")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(24)
+                    .HasColumnType("character varying(24)")
+                    .HasDefaultValue("Auto");
+
+                b.Property<DateTime?>("AvatarUpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<string>("ConcurrencyStamp")
                     .IsConcurrencyToken()
                     .HasColumnType("text");
 
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CustomAvatarStorageKey")
+                    .HasMaxLength(260)
+                    .HasColumnType("character varying(260)");
 
                 b.Property<string>("Email")
                     .HasMaxLength(256)
@@ -1639,6 +1653,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(120)
                     .HasColumnType("character varying(120)");
+
+                b.Property<string>("GoogleAvatarUrl")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
 
                 b.Property<bool>("IsActive")
                     .ValueGeneratedOnAdd()

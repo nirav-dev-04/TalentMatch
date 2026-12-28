@@ -10,5 +10,10 @@ public class ApplicationUser : IdentityUser<Guid>
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
 
+    public string? GoogleAvatarUrl { get; set; }
+    public string? CustomAvatarStorageKey { get; set; }
+    public string AvatarPreference { get; set; } = "Auto";
+    public DateTime? AvatarUpdatedAt { get; set; }
+
     public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
 }

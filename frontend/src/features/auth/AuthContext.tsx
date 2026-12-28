@@ -9,7 +9,15 @@ import {
   type ReactNode,
 } from 'react';
 import { apiClient, setAccessToken } from '../../services/api';
-import type { AuthResponse, LoginPayload, RegisterPayload, User, UserRole } from '../../types/auth';
+import { authService } from '../../services/authService';
+import type {
+  AuthResponse,
+  GoogleAuthPayload,
+  LoginPayload,
+  RegisterPayload,
+  User,
+  UserRole,
+} from '../../types/auth';
 
 interface AuthContextValue {
   user: User | null;
@@ -18,6 +26,9 @@ interface AuthContextValue {
   isInitializing: boolean;
   login: (payload: LoginPayload) => Promise<User>;
   register: (payload: RegisterPayload) => Promise<User>;
+  googleAuth: (payload: GoogleAuthPayload) => Promise<User>;
+  updateUser: (user: User) => void;
+  refreshUser: () => Promise<User | null>;
   logout: () => Promise<void>;
 }
 
@@ -146,6 +157,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return response.data.user;
   }, []);
 
+  const googleAuth = useCallback(async (payload: GoogleAuthPayload): Promise<User> => {
+    const epoch = ++sessionEpochRef.current;
+    const data = await authService.googleAuth(payload);
+    if (sessionEpochRef.current !== epoch) {
+      throw new Error('Google authentication was superseded by a newer session action.');
+    }
+    if (!isValidUserRole(data.user?.role)) {
+      setAccessToken(null);
+      setUser(null);
+      throw new Error('Unsupported user role returned by server.');
+    }
+    setAccessToken(data.accessToken);
+    setUser(data.user);
+    return data.user;
+  }, []);
+
+  const updateUser = useCallback((nextUser: User) => {
+    setUser(nextUser);
+  }, []);
+
+  const refreshUser = useCallback(async (): Promise<User | null> => {
+    try {
+      const response = await apiClient.get<User>('/api/auth/me');
+      if (isValidUserRole(response.data?.role)) {
+        setUser(response.data);
+        return response.data;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }, []);
+
   const logout = useCallback(async () => {
     sessionEpochRef.current += 1;
     setAccessToken(null);
@@ -168,6 +212,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isInitializing: isLoading,
         login,
         register,
+        googleAuth,
+        updateUser,
+        refreshUser,
         logout,
       }}
     >

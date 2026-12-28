@@ -6,7 +6,14 @@ public sealed record UserDto(
     string Email,
     string Role,
     bool IsActive,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    string? AvatarUrl = null,
+    string? GoogleAvatarUrl = null,
+    bool HasCustomAvatar = false,
+    string AvatarPreference = "Auto",
+    bool HasPassword = true,
+    bool GoogleConnected = false,
+    bool EmailConfirmed = false);
 
 public sealed record AuthResponseDto(
     string AccessToken,

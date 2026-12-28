@@ -18,5 +18,16 @@ public sealed class ApplicationUserConfiguration : IEntityTypeConfiguration<Appl
 
         builder.Property(u => u.CreatedAt)
             .IsRequired();
+
+        builder.Property(u => u.GoogleAvatarUrl)
+            .HasMaxLength(1000);
+
+        builder.Property(u => u.CustomAvatarStorageKey)
+            .HasMaxLength(260);
+
+        builder.Property(u => u.AvatarPreference)
+            .IsRequired()
+            .HasMaxLength(24)
+            .HasDefaultValue("Auto");
     }
 }

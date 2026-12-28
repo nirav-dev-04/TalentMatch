@@ -7,6 +7,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { AuthErrorMessage } from '../../components/auth/AuthErrorMessage';
 import { AuthLayout } from '../../components/auth/AuthLayout';
+import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { PasswordInput } from '../../components/auth/PasswordInput';
 import {
   getDashboardPathForRole,
@@ -24,12 +25,13 @@ const loginSchema = z.object({
 type LoginFormValues = z.infer<typeof loginSchema>;
 
 export function LoginPage({ requiredRole = 'Candidate' }: { requiredRole?: 'Candidate' | 'Recruiter' }) {
-  const { login, logout } = useAuth();
+  const { login, googleAuth, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const prefersReducedMotion = useReducedMotion();
   const [apiError, setApiError] = useState<string | null>(null);
   const [mismatchLoginPath, setMismatchLoginPath] = useState<string | null>(null);
+  const [suggestRegisterPath, setSuggestRegisterPath] = useState<string | null>(null);
 
   const fromState = (location.state as { from?: { pathname?: string; search?: string } } | null)?.from;
   const requestedReturnPath = fromState?.pathname
@@ -51,6 +53,7 @@ export function LoginPage({ requiredRole = 'Candidate' }: { requiredRole?: 'Cand
   const onSubmit = async (values: LoginFormValues) => {
     setApiError(null);
     setMismatchLoginPath(null);
+    setSuggestRegisterPath(null);
     try {
       const user = await login(values);
 
@@ -72,6 +75,32 @@ export function LoginPage({ requiredRole = 'Candidate' }: { requiredRole?: 'Cand
       setApiError(
         extractApiErrorMessage(error, 'Unable to sign in. Please check your credentials.')
       );
+    }
+  };
+
+  const handleGoogleLogin = async (idToken: string, nonce?: string) => {
+    setApiError(null);
+    setMismatchLoginPath(null);
+    setSuggestRegisterPath(null);
+    try {
+      const user = await googleAuth({
+        idToken,
+        intent: 'login',
+        role: requiredRole,
+        nonce,
+      });
+      const target = isPermittedReturnUrl(requestedReturnPath, user.role)
+        ? requestedReturnPath!
+        : getDashboardPathForRole(user.role);
+      navigate(target, { replace: true });
+    } catch (error: unknown) {
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      setApiError(
+        extractApiErrorMessage(error, 'Unable to sign in with Google. Please try again.')
+      );
+      if (status === 404) {
+        setSuggestRegisterPath(requiredRole === 'Recruiter' ? '/recruiter/register' : '/candidate/register');
+      }
     }
   };
 
@@ -102,6 +131,28 @@ export function LoginPage({ requiredRole = 'Candidate' }: { requiredRole?: 'Cand
             </Link>
           </div>
         )}
+        {suggestRegisterPath && (
+          <div className="text-xs">
+            <Link to={suggestRegisterPath} className="font-semibold text-[#075E46] hover:underline">
+              Create your {requiredRole} account with Google →
+            </Link>
+          </div>
+        )}
+
+        <GoogleSignInButton
+          mode="signin"
+          onCredential={handleGoogleLogin}
+          onError={(msg) => setApiError(msg)}
+          disabled={isSubmitting}
+        />
+
+        <div className="relative flex items-center py-1">
+          <div className="flex-grow border-t border-[#DDE7E1]" />
+          <span className="mx-3 shrink-0 text-xs font-medium text-[#64746C]">
+            or continue with email
+          </span>
+          <div className="flex-grow border-t border-[#DDE7E1]" />
+        </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           <div className="space-y-1.5">
