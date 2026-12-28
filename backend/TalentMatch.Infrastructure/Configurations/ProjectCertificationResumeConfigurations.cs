@@ -61,6 +61,8 @@ public sealed class ResumeConfiguration : IEntityTypeConfiguration<Resume>
         builder.Property(r => r.ParsingStatus).IsRequired().HasConversion<string>().HasMaxLength(30);
 
         builder.HasIndex(r => r.CandidateProfileId);
+        builder.HasIndex(r => new { r.CandidateProfileId, r.ContentHash })
+            .HasDatabaseName("IX_Resumes_CandidateProfileId_ContentHash");
         builder.HasIndex(r => r.CandidateProfileId)
             .IsUnique()
             .HasFilter("\"IsActive\" = true");

@@ -51,6 +51,9 @@ public sealed class ResumeParseResultConfiguration : IEntityTypeConfiguration<Re
         builder.Property(r => r.ProcessingStatus).IsRequired().HasConversion<string>().HasMaxLength(30);
 
         builder.HasIndex(r => r.ResumeId);
+        builder.HasIndex(r => new { r.ResumeId, r.ApprovedAt })
+            .HasDatabaseName("IX_ResumeParseResults_ResumeId_ApprovedAt")
+            .IsDescending(false, true);
 
         builder.HasOne(r => r.Resume)
             .WithMany()
@@ -77,6 +80,12 @@ public sealed class MatchResultConfiguration : IEntityTypeConfiguration<MatchRes
 
         builder.HasIndex(m => m.ApplicationId);
         builder.HasIndex(m => m.JobId);
+        builder.HasIndex(m => new { m.ApplicationId, m.CreatedAt })
+            .HasDatabaseName("IX_MatchResults_ApplicationId_CreatedAt")
+            .IsDescending(false, true);
+        builder.HasIndex(m => new { m.JobId, m.CreatedAt })
+            .HasDatabaseName("IX_MatchResults_JobId_CreatedAt")
+            .IsDescending(false, true);
 
         builder.HasOne(m => m.Application)
             .WithMany()

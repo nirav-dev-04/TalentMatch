@@ -30,6 +30,13 @@ public sealed class JobConfiguration : IEntityTypeConfiguration<Job>
         builder.HasIndex(j => j.Status);
         builder.HasIndex(j => j.PublishedAt);
         builder.HasIndex(j => j.Location);
+        builder.HasIndex(j => new { j.PublishedAt, j.CompanyId })
+            .HasDatabaseName("IX_Jobs_Public_PublishedAt_CompanyId")
+            .IsDescending(true, false)
+            .HasFilter("\"Status\" = 'Published' AND \"ModerationStatus\" = 0");
+        builder.HasIndex(j => new { j.CompanyId, j.Status, j.CreatedAt })
+            .HasDatabaseName("IX_Jobs_CompanyId_Status_CreatedAt")
+            .IsDescending(false, false, true);
 
         builder.HasOne(j => j.Company)
             .WithMany(c => c.Jobs)

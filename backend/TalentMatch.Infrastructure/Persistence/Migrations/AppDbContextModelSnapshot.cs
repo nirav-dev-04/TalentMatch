@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228055843_GoogleAuthenticationAndUserAvatars";
+    public override string LastMigrationId => "20261228063548_BackendPerformanceOptimization";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -317,6 +317,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("ChangedAt");
 
+                b.HasIndex("ApplicationId", "ChangedAt")
+                    .HasDatabaseName("IX_ApplicationStatusHistory_ApplicationId_ChangedAt");
+
+                b.HasIndex("NewStatus", "ApplicationId")
+                    .HasDatabaseName("IX_ApplicationStatusHistory_NewStatus_ApplicationId");
+
                 b.ToTable("ApplicationStatusHistory");
             });
 
@@ -371,6 +377,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CreatedAt");
 
                 b.HasIndex("EntityType");
+
+                b.HasIndex("EntityType", "CreatedAt")
+                    .IsDescending(false, true)
+                    .HasDatabaseName("IX_audit_logs_EntityType_CreatedAt");
 
                 b.ToTable("audit_logs");
             });
@@ -954,6 +964,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("Status");
 
+                b.HasIndex("PublishedAt", "CompanyId")
+                    .IsDescending(true, false)
+                    .HasDatabaseName("IX_Jobs_Public_PublishedAt_CompanyId")
+                    .HasFilter("\"Status\" = 'Published' AND \"ModerationStatus\" = 0");
+
+                b.HasIndex("CompanyId", "Status", "CreatedAt")
+                    .IsDescending(false, false, true)
+                    .HasDatabaseName("IX_Jobs_CompanyId_Status_CreatedAt");
+
                 b.ToTable("Jobs");
             });
 
@@ -1007,8 +1026,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("Status");
 
+                b.HasIndex("CandidateProfileId", "AppliedAt")
+                    .IsDescending(false, true)
+                    .HasDatabaseName("IX_Applications_CandidateProfileId_AppliedAt");
+
                 b.HasIndex("CandidateProfileId", "JobId")
                     .IsUnique();
+
+                b.HasIndex("JobId", "Status", "AppliedAt")
+                    .IsDescending(false, false, true)
+                    .HasDatabaseName("IX_Applications_JobId_Status_AppliedAt");
 
                 b.ToTable("Applications");
             });
@@ -1065,6 +1092,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ReportedByUserId");
 
                 b.HasIndex("Status");
+
+                b.HasIndex("Status", "CreatedAt")
+                    .IsDescending(false, true)
+                    .HasDatabaseName("IX_job_reports_Status_CreatedAt");
 
                 b.ToTable("job_reports");
             });
@@ -1153,6 +1184,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("JobId");
 
                 b.HasIndex("ResumeId");
+
+                b.HasIndex("ApplicationId", "CreatedAt")
+                    .IsDescending(false, true)
+                    .HasDatabaseName("IX_MatchResults_ApplicationId_CreatedAt");
+
+                b.HasIndex("JobId", "CreatedAt")
+                    .IsDescending(false, true)
+                    .HasDatabaseName("IX_MatchResults_JobId_CreatedAt");
 
                 b.ToTable("MatchResults");
             });
@@ -1446,6 +1485,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("UserId");
 
+                b.HasIndex("UserId", "ExpiresAt")
+                    .HasDatabaseName("IX_RefreshTokens_UserId_Active")
+                    .HasFilter("\"RevokedAt\" IS NULL");
+
                 b.ToTable("RefreshTokens");
             });
 
@@ -1507,6 +1550,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique()
                     .HasFilter("\"IsActive\" = true");
 
+                b.HasIndex("CandidateProfileId", "ContentHash")
+                    .HasDatabaseName("IX_Resumes_CandidateProfileId_ContentHash");
+
                 b.ToTable("Resumes");
             });
 
@@ -1553,6 +1599,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("ResumeId");
+
+                b.HasIndex("ResumeId", "ApprovedAt")
+                    .IsDescending(false, true)
+                    .HasDatabaseName("IX_ResumeParseResults_ResumeId_ApprovedAt");
 
                 b.ToTable("ResumeParseResults");
             });

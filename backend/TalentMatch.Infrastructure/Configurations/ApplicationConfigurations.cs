@@ -20,6 +20,12 @@ public sealed class JobApplicationConfiguration : IEntityTypeConfiguration<JobAp
         builder.HasIndex(a => a.JobId);
         builder.HasIndex(a => a.Status);
         builder.HasIndex(a => a.AppliedAt);
+        builder.HasIndex(a => new { a.CandidateProfileId, a.AppliedAt })
+            .HasDatabaseName("IX_Applications_CandidateProfileId_AppliedAt")
+            .IsDescending(false, true);
+        builder.HasIndex(a => new { a.JobId, a.Status, a.AppliedAt })
+            .HasDatabaseName("IX_Applications_JobId_Status_AppliedAt")
+            .IsDescending(false, false, true);
 
         builder.HasOne(a => a.CandidateProfile)
             .WithMany()
@@ -53,6 +59,10 @@ public sealed class ApplicationStatusHistoryConfiguration : IEntityTypeConfigura
 
         builder.HasIndex(h => h.ApplicationId);
         builder.HasIndex(h => h.ChangedAt);
+        builder.HasIndex(h => new { h.ApplicationId, h.ChangedAt })
+            .HasDatabaseName("IX_ApplicationStatusHistory_ApplicationId_ChangedAt");
+        builder.HasIndex(h => new { h.NewStatus, h.ApplicationId })
+            .HasDatabaseName("IX_ApplicationStatusHistory_NewStatus_ApplicationId");
 
         builder.HasOne(h => h.Application)
             .WithMany(a => a.StatusHistory)

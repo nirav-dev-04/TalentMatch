@@ -32,6 +32,9 @@ public sealed class JobReportConfiguration : IEntityTypeConfiguration<JobReport>
         builder.HasIndex(r => r.ReportedByUserId);
         builder.HasIndex(r => r.Status);
         builder.HasIndex(r => r.CreatedAt);
+        builder.HasIndex(r => new { r.Status, r.CreatedAt })
+            .HasDatabaseName("IX_job_reports_Status_CreatedAt")
+            .IsDescending(false, true);
 
         builder.HasOne(r => r.Job)
             .WithMany()
@@ -72,5 +75,8 @@ public sealed class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
         builder.HasIndex(a => a.EntityType);
         builder.HasIndex(a => a.Action);
         builder.HasIndex(a => a.CreatedAt);
+        builder.HasIndex(a => new { a.EntityType, a.CreatedAt })
+            .HasDatabaseName("IX_audit_logs_EntityType_CreatedAt")
+            .IsDescending(false, true);
     }
 }

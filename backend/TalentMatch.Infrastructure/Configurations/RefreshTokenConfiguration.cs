@@ -33,6 +33,9 @@ public sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refresh
             .IsUnique();
 
         builder.HasIndex(rt => rt.UserId);
+        builder.HasIndex(rt => new { rt.UserId, rt.ExpiresAt })
+            .HasDatabaseName("IX_RefreshTokens_UserId_Active")
+            .HasFilter("\"RevokedAt\" IS NULL");
 
         builder.HasOne<ApplicationUser>()
             .WithMany(u => u.RefreshTokens)
