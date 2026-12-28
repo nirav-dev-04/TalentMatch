@@ -289,6 +289,7 @@ public sealed class ApplicationService : IApplicationService
 
         var app = await _dbContext.Applications
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(a => a.Job).ThenInclude(j => j.Company)
             .Include(a => a.Resume)
             .Include(a => a.StatusHistory)
@@ -643,14 +644,10 @@ public sealed class ApplicationService : IApplicationService
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim().ToLowerInvariant();
-            var matchingUserIds = await _dbContext.Users
-                .AsNoTracking()
-                .Where(u => u.FullName.ToLower().Contains(term) || (u.Email != null && u.Email.ToLower().Contains(term)))
-                .Select(u => u.Id)
-                .ToListAsync(cancellationToken);
-
             query = query.Where(a =>
-                matchingUserIds.Contains(a.CandidateProfile.UserId) ||
+                _dbContext.Users.Any(u =>
+                    u.Id == a.CandidateProfile.UserId &&
+                    (u.FullName.ToLower().Contains(term) || (u.Email != null && u.Email.ToLower().Contains(term)))) ||
                 (a.CandidateProfile.ProfessionalHeadline != null && a.CandidateProfile.ProfessionalHeadline.ToLower().Contains(term)) ||
                 (a.CandidateProfile.Location != null && a.CandidateProfile.Location.ToLower().Contains(term)) ||
                 a.Job.Title.ToLower().Contains(term));
@@ -664,6 +661,7 @@ public sealed class ApplicationService : IApplicationService
 
         var total = await query.CountAsync(cancellationToken);
         var apps = await query
+            .AsSplitQuery()
             .Include(a => a.Job)
             .Include(a => a.CandidateProfile).ThenInclude(c => c.CandidateSkills).ThenInclude(cs => cs.Skill)
             .Skip((safePage - 1) * safeSize)
@@ -701,6 +699,7 @@ public sealed class ApplicationService : IApplicationService
         var recruiter = recruiterResult.Value;
         var app = await _dbContext.Applications
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(a => a.Job)
             .Include(a => a.Resume)
             .Include(a => a.CandidateProfile).ThenInclude(c => c.CandidateSkills).ThenInclude(cs => cs.Skill)

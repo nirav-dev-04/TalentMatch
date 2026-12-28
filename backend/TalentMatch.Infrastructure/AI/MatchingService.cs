@@ -43,6 +43,7 @@ public sealed class MatchingService : IMatchingService, IJobRecommendationServic
         }
 
         var app = await _dbContext.Applications
+            .AsSplitQuery()
             .Include(a => a.Job).ThenInclude(j => j.JobSkills).ThenInclude(js => js.Skill)
             .Include(a => a.CandidateProfile).ThenInclude(c => c.CandidateSkills).ThenInclude(cs => cs.Skill)
             .Include(a => a.CandidateProfile).ThenInclude(c => c.Experiences)
@@ -54,7 +55,17 @@ public sealed class MatchingService : IMatchingService, IJobRecommendationServic
             return Result<MatchResultDto>.Failure(ErrorType.NotFound, "Application not found", "Application not found for your company.");
         }
 
-        var matchResult = await ComputeAndPersistMatchAsync(app, cancellationToken);
+        var approvedParse = await _dbContext.ResumeParseResults
+            .AsNoTracking()
+            .Where(r => r.ResumeId == app.ResumeId && r.ApprovedAt != null)
+            .OrderByDescending(r => r.ApprovedAt)
+            .Select(r => r.ExtractedDataJson)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var matchResult = BuildMatchResult(app, approvedParse);
+        _dbContext.MatchResults.Add(matchResult);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
         var candidateUser = await _userManager.FindByIdAsync(app.CandidateProfile.UserId.ToString());
 
         return Result<MatchResultDto>.Success(MapMatchDto(matchResult, app, candidateUser?.FullName ?? "Candidate"));
@@ -137,32 +148,38 @@ public sealed class MatchingService : IMatchingService, IJobRecommendationServic
             .OrderByDescending(j => j.CreatedAt)
             .FirstOrDefaultAsync(cancellationToken);
 
-        var allMatches = await _dbContext.MatchResults
+        var rawMatches = await _dbContext.MatchResults
             .AsNoTracking()
             .Where(m => m.JobId == jobId)
-            .Include(m => m.Application).ThenInclude(a => a.CandidateProfile)
-            .Include(m => m.Application).ThenInclude(a => a.Job)
-            .Include(m => m.Job)
             .OrderByDescending(m => m.CreatedAt)
+            .Select(m => new
+            {
+                Match = m,
+                CandidateUserId = m.Application.CandidateProfile.UserId,
+                JobTitle = m.Job.Title,
+                CurrentRequirementsVersion = m.Job.RequirementsVersion
+            })
             .ToListAsync(cancellationToken);
 
         // Keep latest match per application
-        var latestPerApp = allMatches
-            .GroupBy(m => m.ApplicationId)
+        var latestPerApp = rawMatches
+            .GroupBy(x => x.Match.ApplicationId)
             .Select(g => g.First())
-            .OrderByDescending(m => m.Score ?? -1m)
+            .OrderByDescending(x => x.Match.Score ?? -1m)
             .ToList();
 
-        var userIds = latestPerApp.Select(m => m.Application.CandidateProfile.UserId).Distinct().ToList();
-        var users = await _dbContext.Users
-            .AsNoTracking()
-            .Where(u => userIds.Contains(u.Id))
-            .ToDictionaryAsync(u => u.Id, u => u.FullName, cancellationToken);
+        var userIds = latestPerApp.Select(x => x.CandidateUserId).Distinct().ToList();
+        var users = userIds.Count == 0
+            ? new Dictionary<Guid, string>()
+            : await _dbContext.Users
+                .AsNoTracking()
+                .Where(u => userIds.Contains(u.Id))
+                .ToDictionaryAsync(u => u.Id, u => u.FullName, cancellationToken);
 
-        var dtos = latestPerApp.Select(m =>
+        var dtos = latestPerApp.Select(x =>
         {
-            var name = users.TryGetValue(m.Application.CandidateProfile.UserId, out var n) ? n : "Candidate";
-            return MapMatchDto(m, m.Application, name);
+            var name = users.TryGetValue(x.CandidateUserId, out var n) ? n : "Candidate";
+            return MapMatchDto(x.Match, x.JobTitle, x.CurrentRequirementsVersion, name);
         }).ToList();
 
         return Result<JobMatchingOverviewDto>.Success(new JobMatchingOverviewDto(
@@ -223,6 +240,8 @@ public sealed class MatchingService : IMatchingService, IJobRecommendationServic
         try
         {
             var apps = await _dbContext.Applications
+                .AsNoTracking()
+                .AsSplitQuery()
                 .Where(a => a.JobId == aiJob.JobId.Value && a.Status != ApplicationStatus.Withdrawn)
                 .Include(a => a.Job).ThenInclude(j => j.JobSkills).ThenInclude(js => js.Skill)
                 .Include(a => a.CandidateProfile).ThenInclude(c => c.CandidateSkills).ThenInclude(cs => cs.Skill)
@@ -231,10 +250,24 @@ public sealed class MatchingService : IMatchingService, IJobRecommendationServic
                 .Take(200)
                 .ToListAsync(cancellationToken);
 
+            // Batch-load latest approved parse results for all resumes in 1 query (eliminates N+1)
+            var resumeIds = apps.Select(a => a.ResumeId).Distinct().ToList();
+            var approvedParses = resumeIds.Count == 0
+                ? new Dictionary<Guid, string>()
+                : (await _dbContext.ResumeParseResults
+                    .AsNoTracking()
+                    .Where(r => resumeIds.Contains(r.ResumeId) && r.ApprovedAt != null)
+                    .OrderByDescending(r => r.ApprovedAt)
+                    .Select(r => new { r.ResumeId, r.ExtractedDataJson })
+                    .ToListAsync(cancellationToken))
+                    .GroupBy(r => r.ResumeId)
+                    .ToDictionary(g => g.Key, g => g.First().ExtractedDataJson);
+
             foreach (var app in apps)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                await ComputeAndPersistMatchAsync(app, cancellationToken);
+                approvedParses.TryGetValue(app.ResumeId, out var extractedJson);
+                _dbContext.MatchResults.Add(BuildMatchResult(app, extractedJson));
             }
 
             aiJob.Status = AiProcessingJobStatus.Completed;
@@ -267,6 +300,7 @@ public sealed class MatchingService : IMatchingService, IJobRecommendationServic
 
         var profile = await _dbContext.CandidateProfiles
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(c => c.CandidateSkills).ThenInclude(cs => cs.Skill)
             .Include(c => c.Experiences)
             .Include(c => c.Projects)
@@ -302,6 +336,7 @@ public sealed class MatchingService : IMatchingService, IJobRecommendationServic
         }
 
         var eligibleJobs = await jobsQuery
+            .AsSplitQuery()
             .Include(j => j.Company)
             .Include(j => j.JobSkills).ThenInclude(js => js.Skill)
             .OrderByDescending(j => j.PublishedAt)
@@ -342,27 +377,20 @@ public sealed class MatchingService : IMatchingService, IJobRecommendationServic
             new PagedResult<JobRecommendationDto>(pagedItems, safePage, safeSize, scored.Count));
     }
 
-    private async Task<MatchResult> ComputeAndPersistMatchAsync(
+    private static MatchResult BuildMatchResult(
         JobApplication app,
-        CancellationToken cancellationToken)
+        string? extractedDataJson)
     {
-        // Use approved parse result for the submitted resume if available, combined with profile evidence
-        var approvedParse = await _dbContext.ResumeParseResults
-            .AsNoTracking()
-            .Where(r => r.ResumeId == app.ResumeId && r.ApprovedAt != null)
-            .OrderByDescending(r => r.ApprovedAt)
-            .FirstOrDefaultAsync(cancellationToken);
-
         ParsedResumeDataDto? parsedData = null;
-        if (approvedParse is not null && !string.IsNullOrWhiteSpace(approvedParse.ExtractedDataJson))
+        if (!string.IsNullOrWhiteSpace(extractedDataJson))
         {
-            parsedData = JsonSerializer.Deserialize<ParsedResumeDataDto>(approvedParse.ExtractedDataJson, JsonOptions);
+            parsedData = JsonSerializer.Deserialize<ParsedResumeDataDto>(extractedDataJson, JsonOptions);
         }
 
         var snapshot = BuildSnapshotFromProfile(app.CandidateProfile, parsedData);
         var eval = DeterministicMatchingEngine.Evaluate(app.Job, snapshot);
 
-        var match = new MatchResult
+        return new MatchResult
         {
             Id = Guid.NewGuid(),
             ApplicationId = app.Id,
@@ -383,10 +411,6 @@ public sealed class MatchingService : IMatchingService, IJobRecommendationServic
             JobRequirementsVersion = app.Job.RequirementsVersion,
             CreatedAt = DateTime.UtcNow
         };
-
-        _dbContext.MatchResults.Add(match);
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        return match;
     }
 
     private static CandidateEvidenceSnapshot BuildSnapshotFromProfile(
@@ -447,6 +471,17 @@ public sealed class MatchingService : IMatchingService, IJobRecommendationServic
 
     private static MatchResultDto MapMatchDto(MatchResult m, JobApplication app, string candidateName)
     {
+        var jobTitle = app.Job?.Title ?? m.Job?.Title ?? "Job";
+        var currentRequirementsVersion = app.Job?.RequirementsVersion ?? m.Job?.RequirementsVersion ?? m.JobRequirementsVersion;
+        return MapMatchDto(m, jobTitle, currentRequirementsVersion, candidateName);
+    }
+
+    private static MatchResultDto MapMatchDto(
+        MatchResult m,
+        string jobTitle,
+        int currentRequirementsVersion,
+        string candidateName)
+    {
         var components = JsonSerializer.Deserialize<List<ComponentScoreDto>>(m.ComponentScoresJson, JsonOptions) ?? [];
         var unconfirmed = JsonSerializer.Deserialize<List<string>>(m.UnconfirmedSkillsJson, JsonOptions) ?? [];
         var evidence = JsonSerializer.Deserialize<List<string>>(m.EvidenceJson, JsonOptions) ?? [];
@@ -464,9 +499,6 @@ public sealed class MatchingService : IMatchingService, IJobRecommendationServic
                 matchedPreferred = pref.EnumerateArray().Select(e => e.GetString() ?? "").Where(s => s != "").ToList();
             }
         }
-
-        var jobTitle = app.Job?.Title ?? m.Job?.Title ?? "Job";
-        var currentRequirementsVersion = app.Job?.RequirementsVersion ?? m.Job?.RequirementsVersion ?? m.JobRequirementsVersion;
 
         return new MatchResultDto(
             m.Id,

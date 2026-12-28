@@ -492,6 +492,7 @@ public sealed class JobService : IJobService
         var total = await dbQuery.CountAsync(cancellationToken);
 
         var jobs = await dbQuery
+            .AsSplitQuery()
             .Include(j => j.Company)
             .Include(j => j.JobSkills).ThenInclude(js => js.Skill)
             .Skip((safePage - 1) * safeSize)
@@ -609,6 +610,26 @@ public sealed class JobService : IJobService
         List<JobSkillInputDto> inputs,
         CancellationToken cancellationToken)
     {
+        var requestedIds = inputs.Where(i => i.SkillId.HasValue).Select(i => i.SkillId!.Value).Distinct().ToList();
+        var requestedNorms = inputs
+            .Where(i => !i.SkillId.HasValue && !string.IsNullOrWhiteSpace(i.SkillName))
+            .Select(i => SkillNormalizer.Normalize(i.SkillName!))
+            .Distinct()
+            .ToList();
+
+        var byId = requestedIds.Count == 0
+            ? new Dictionary<Guid, Skill>()
+            : await _dbContext.Skills
+                .Where(s => requestedIds.Contains(s.Id))
+                .ToDictionaryAsync(s => s.Id, cancellationToken);
+
+        var byNorm = requestedNorms.Count == 0
+            ? new Dictionary<string, Skill>()
+            : (await _dbContext.Skills
+                .Where(s => requestedNorms.Contains(s.NormalizedName))
+                .ToListAsync(cancellationToken))
+                .ToDictionary(s => s.NormalizedName, StringComparer.OrdinalIgnoreCase);
+
         var addedSkillIds = new HashSet<Guid>();
 
         foreach (var input in inputs)
@@ -617,16 +638,12 @@ public sealed class JobService : IJobService
 
             if (input.SkillId.HasValue)
             {
-                skill = await _dbContext.Skills
-                    .FirstOrDefaultAsync(s => s.Id == input.SkillId.Value, cancellationToken);
+                byId.TryGetValue(input.SkillId.Value, out skill);
             }
             else if (!string.IsNullOrWhiteSpace(input.SkillName))
             {
                 var normalized = SkillNormalizer.Normalize(input.SkillName);
-                skill = await _dbContext.Skills
-                    .FirstOrDefaultAsync(s => s.NormalizedName == normalized, cancellationToken);
-
-                if (skill is null)
+                if (!byNorm.TryGetValue(normalized, out skill))
                 {
                     skill = new Skill
                     {
@@ -637,6 +654,7 @@ public sealed class JobService : IJobService
                         CreatedAt = DateTime.UtcNow
                     };
                     _dbContext.Skills.Add(skill);
+                    byNorm[normalized] = skill;
                 }
             }
 

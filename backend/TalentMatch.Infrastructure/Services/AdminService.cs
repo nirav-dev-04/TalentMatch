@@ -27,9 +27,15 @@ public sealed class AdminService : IAdminService
 
     public async Task<Result<AdminDashboardDto>> GetDashboardAsync(CancellationToken cancellationToken = default)
     {
-        var totalUsers = await _dbContext.Users.AsNoTracking().CountAsync(cancellationToken);
-        var activeAccounts = await _dbContext.Users.AsNoTracking().CountAsync(u => u.IsActive, cancellationToken);
-        var suspendedAccounts = totalUsers - activeAccounts;
+        var userCounts = await _dbContext.Users
+            .AsNoTracking()
+            .GroupBy(u => u.IsActive)
+            .Select(g => new { IsActive = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+
+        var activeAccounts = userCounts.FirstOrDefault(x => x.IsActive)?.Count ?? 0;
+        var suspendedAccounts = userCounts.FirstOrDefault(x => !x.IsActive)?.Count ?? 0;
+        var totalUsers = activeAccounts + suspendedAccounts;
 
         var roleMap = await (
             from ur in _dbContext.UserRoles.AsNoTracking()
@@ -56,12 +62,16 @@ public sealed class AdminService : IAdminService
         var totalHires = await _dbContext.Applications
             .AsNoTracking()
             .CountAsync(a => a.Status == ApplicationStatus.Hired, cancellationToken);
-        var pendingReports = await _dbContext.JobReports
+
+        var reportCounts = await _dbContext.JobReports
             .AsNoTracking()
-            .CountAsync(r => r.Status == JobReportStatus.Pending, cancellationToken);
-        var underReviewReports = await _dbContext.JobReports
-            .AsNoTracking()
-            .CountAsync(r => r.Status == JobReportStatus.UnderReview, cancellationToken);
+            .Where(r => r.Status == JobReportStatus.Pending || r.Status == JobReportStatus.UnderReview)
+            .GroupBy(r => r.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+
+        var pendingReports = reportCounts.FirstOrDefault(x => x.Status == JobReportStatus.Pending)?.Count ?? 0;
+        var underReviewReports = reportCounts.FirstOrDefault(x => x.Status == JobReportStatus.UnderReview)?.Count ?? 0;
 
         return Result<AdminDashboardDto>.Success(new AdminDashboardDto(
             totalUsers,
