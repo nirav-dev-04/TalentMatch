@@ -14,6 +14,7 @@ namespace TalentMatch.API.Controllers;
 public class AuthController : ControllerBase
 {
     private const string RefreshTokenCookieName = "talentmatch_refresh_token";
+    private const string GoogleNonceCookieName = "talentmatch_google_nonce";
 
     private readonly IAuthService _authService;
     private readonly IHostEnvironment _environment;
@@ -146,6 +147,147 @@ public class AuthController : ControllerBase
 
         ClearRefreshTokenCookie();
         return NoContent();
+    }
+
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    [EnableRateLimiting(ServiceCollectionExtensions.AuthRateLimitPolicy)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ForgotPassword(
+        [FromBody] ForgotPasswordRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _authService.ForgotPasswordAsync(request, cancellationToken);
+        if (!result.IsSuccess)
+        {
+            return ToProblemResult(result.Error!);
+        }
+
+        return Ok(new
+        {
+            message = "If an account exists for this email address, password reset instructions will be sent."
+        });
+    }
+
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    [EnableRateLimiting(ServiceCollectionExtensions.AuthRateLimitPolicy)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ResetPassword(
+        [FromBody] ResetPasswordRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _authService.ResetPasswordAsync(request, cancellationToken);
+        if (!result.IsSuccess)
+        {
+            return ToProblemResult(result.Error!);
+        }
+
+        ClearRefreshTokenCookie();
+        return Ok(new { message = "Password has been reset successfully." });
+    }
+
+    [HttpGet("google/nonce")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(GoogleNonceResponseDto), StatusCodes.Status200OK)]
+    public IActionResult GetGoogleNonce()
+    {
+        var result = _authService.IssueGoogleNonce();
+        var isSecure = Request.IsHttps || !_environment.IsDevelopment();
+        Response.Cookies.Append(GoogleNonceCookieName, result.NonceCookieId, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = isSecure,
+            SameSite = _environment.IsDevelopment() ? SameSiteMode.Lax : SameSiteMode.Strict,
+            Expires = DateTimeOffset.UtcNow.AddMinutes(10),
+            Path = "/api/auth"
+        });
+        return Ok(result.Response);
+    }
+
+    [HttpPost("google")]
+    [AllowAnonymous]
+    [EnableRateLimiting(ServiceCollectionExtensions.AuthRateLimitPolicy)]
+    [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> GoogleAuth(
+        [FromBody] GoogleAuthRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        Request.Cookies.TryGetValue(GoogleNonceCookieName, out var expectedNonceCookie);
+        var result = await _authService.GoogleAuthenticateAsync(request, expectedNonceCookie, cancellationToken);
+        Response.Cookies.Delete(GoogleNonceCookieName, new CookieOptions { Path = "/api/auth" });
+
+        if (!result.IsSuccess || result.Value is null)
+        {
+            return ToProblemResult(result.Error!);
+        }
+
+        SetRefreshTokenCookie(result.Value.RefreshToken, result.Value.RefreshTokenExpiresAt);
+        return Ok(result.Value.Response);
+    }
+
+    [HttpGet("connected-accounts")]
+    [Authorize]
+    [ProducesResponseType(typeof(ConnectedAccountsDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetConnectedAccounts(CancellationToken cancellationToken)
+    {
+        var userId = TryGetUserId();
+        if (userId is null) return Unauthorized();
+
+        var result = await _authService.GetConnectedAccountsAsync(userId.Value, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : ToProblemResult(result.Error!);
+    }
+
+    [HttpPost("google/link")]
+    [Authorize]
+    [EnableRateLimiting(ServiceCollectionExtensions.AuthRateLimitPolicy)]
+    [ProducesResponseType(typeof(ConnectedAccountsDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> LinkGoogleAccount(
+        [FromBody] LinkGoogleAccountRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var userId = TryGetUserId();
+        if (userId is null) return Unauthorized();
+
+        Request.Cookies.TryGetValue(GoogleNonceCookieName, out var expectedNonceCookie);
+        var result = await _authService.LinkGoogleAccountAsync(userId.Value, request, expectedNonceCookie, cancellationToken);
+        Response.Cookies.Delete(GoogleNonceCookieName, new CookieOptions { Path = "/api/auth" });
+
+        return result.IsSuccess ? Ok(result.Value) : ToProblemResult(result.Error!);
+    }
+
+    [HttpPost("google/disconnect")]
+    [Authorize]
+    [ProducesResponseType(typeof(ConnectedAccountsDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> DisconnectGoogleAccount(CancellationToken cancellationToken)
+    {
+        var userId = TryGetUserId();
+        if (userId is null) return Unauthorized();
+
+        var result = await _authService.DisconnectGoogleAccountAsync(userId.Value, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : ToProblemResult(result.Error!);
+    }
+
+    [HttpPost("set-password")]
+    [Authorize]
+    [EnableRateLimiting(ServiceCollectionExtensions.AuthRateLimitPolicy)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> SetPassword(
+        [FromBody] SetPasswordRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var userId = TryGetUserId();
+        if (userId is null) return Unauthorized();
+
+        var result = await _authService.SetPasswordAsync(userId.Value, request, cancellationToken);
+        return result.IsSuccess ? NoContent() : ToProblemResult(result.Error!);
     }
 
     private Guid? TryGetUserId()

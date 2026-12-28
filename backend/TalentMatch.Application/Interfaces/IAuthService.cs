@@ -8,6 +8,10 @@ public sealed record AuthSessionResult(
     string RefreshToken,
     DateTime RefreshTokenExpiresAt);
 
+public sealed record GoogleNonceResult(
+    GoogleNonceResponseDto Response,
+    string NonceCookieId);
+
 public interface IAuthService
 {
     Task<Result<AuthSessionResult>> RegisterAsync(
@@ -34,5 +38,39 @@ public interface IAuthService
     Task<Result<bool>> ChangePasswordAsync(
         Guid userId,
         ChangePasswordRequestDto request,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<bool>> ForgotPasswordAsync(
+        ForgotPasswordRequestDto request,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<bool>> ResetPasswordAsync(
+        ResetPasswordRequestDto request,
+        CancellationToken cancellationToken = default);
+
+    GoogleNonceResult IssueGoogleNonce();
+
+    Task<Result<AuthSessionResult>> GoogleAuthenticateAsync(
+        GoogleAuthRequestDto request,
+        string? expectedNonceCookie,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<ConnectedAccountsDto>> GetConnectedAccountsAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<ConnectedAccountsDto>> LinkGoogleAccountAsync(
+        Guid userId,
+        LinkGoogleAccountRequestDto request,
+        string? expectedNonceCookie,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<ConnectedAccountsDto>> DisconnectGoogleAccountAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<bool>> SetPasswordAsync(
+        Guid userId,
+        SetPasswordRequestDto request,
         CancellationToken cancellationToken = default);
 }

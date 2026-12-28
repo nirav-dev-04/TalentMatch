@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using TalentMatch.Application.Interfaces;
 using TalentMatch.Infrastructure.AI;
 using TalentMatch.Infrastructure.BackgroundJobs;
+using TalentMatch.Infrastructure.Email;
 using TalentMatch.Infrastructure.Identity;
 using TalentMatch.Infrastructure.Persistence;
 using TalentMatch.Infrastructure.Services;
@@ -52,9 +53,18 @@ public static class DependencyInjection
 
         services.Configure<JwtSettings>(configuration.GetSection(JwtSettings.SectionName));
         services.Configure<AiSettings>(configuration.GetSection(AiSettings.SectionName));
+        services.Configure<EmailSettings>(configuration.GetSection(EmailSettings.SectionName));
+        services.Configure<GoogleAuthSettings>(configuration.GetSection(GoogleAuthSettings.SectionName));
+        services.AddMemoryCache();
         services.AddHttpClient("AiProvider");
+        services.AddHttpClient("GoogleOAuth", client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(10);
+        });
 
+        services.AddScoped<IEmailSender, SmtpEmailSender>();
         services.AddScoped<IJwtTokenService, JwtTokenService>();
+        services.AddScoped<IGoogleTokenValidator, GoogleTokenValidator>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<ICandidateProfileService, CandidateProfileService>();
         services.AddScoped<ISkillService, SkillService>();
@@ -82,6 +92,7 @@ public static class DependencyInjection
         services.AddScoped<IJobReportService, JobModerationAndReportService>();
         services.AddScoped<IAiMonitoringService, AiMonitoringService>();
         services.AddSingleton<IFileStorageService, LocalFileStorageService>();
+        services.AddSingleton<IAvatarStorageService, LocalAvatarStorageService>();
         services.AddHostedService<AiBackgroundWorker>();
         services.AddSingleton<InterviewReminderWorker>();
         services.AddHostedService(sp => sp.GetRequiredService<InterviewReminderWorker>());
