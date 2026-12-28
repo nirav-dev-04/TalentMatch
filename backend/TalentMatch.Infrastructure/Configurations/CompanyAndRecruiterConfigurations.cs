@@ -21,6 +21,7 @@ public sealed class CompanyConfiguration : IEntityTypeConfiguration<Company>
         builder.Property(c => c.ContactEmail).IsRequired().HasMaxLength(256);
         builder.Property(c => c.LogoStoragePath).HasMaxLength(500);
         builder.Property(c => c.VerificationStatus).IsRequired().HasConversion<string>().HasMaxLength(30);
+        builder.Property(c => c.ConcurrencyStamp).IsRequired().IsConcurrencyToken();
 
         builder.HasIndex(c => c.Name);
         builder.HasIndex(c => c.VerificationStatus);

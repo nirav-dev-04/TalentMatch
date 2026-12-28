@@ -14,6 +14,7 @@ public class Company : BaseEntity
     public string ContactEmail { get; set; } = string.Empty;
     public string? LogoStoragePath { get; set; }
     public CompanyVerificationStatus VerificationStatus { get; set; } = CompanyVerificationStatus.Pending;
+    public Guid ConcurrencyStamp { get; set; } = Guid.NewGuid();
 
     public ICollection<RecruiterProfile> Recruiters { get; set; } = new List<RecruiterProfile>();
     public ICollection<Job> Jobs { get; set; } = new List<Job>();

@@ -127,6 +127,7 @@ public sealed class JobService : IJobService
         job.NumberOfVacancies = dto.NumberOfVacancies;
         job.ApplicationDeadline = dto.ApplicationDeadline?.ToUniversalTime();
         job.RequirementsVersion++;
+        job.ConcurrencyStamp = Guid.NewGuid();
         job.UpdatedAt = DateTime.UtcNow;
 
         _dbContext.JobSkills.RemoveRange(job.JobSkills);

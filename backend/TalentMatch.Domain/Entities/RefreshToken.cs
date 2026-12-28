@@ -13,6 +13,7 @@ public class RefreshToken : BaseEntity
     public DateTime? RevokedAt { get; set; }
     public string? ReplacedByTokenHash { get; set; }
     public string? RevokedReason { get; set; }
+    public Guid ConcurrencyStamp { get; set; } = Guid.NewGuid();
 
     public bool IsExpired => DateTime.UtcNow >= ExpiresAt;
     public bool IsRevoked => RevokedAt.HasValue;

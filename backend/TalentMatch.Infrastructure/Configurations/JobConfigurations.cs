@@ -25,6 +25,7 @@ public sealed class JobConfiguration : IEntityTypeConfiguration<Job>
         builder.Property(j => j.SalaryCurrency).IsRequired().HasMaxLength(10);
         builder.Property(j => j.SalaryPeriod).HasConversion<string>().HasMaxLength(20);
         builder.Property(j => j.Status).IsRequired().HasConversion<string>().HasMaxLength(30);
+        builder.Property(j => j.ConcurrencyStamp).IsRequired().IsConcurrencyToken();
 
         builder.HasIndex(j => j.CompanyId);
         builder.HasIndex(j => j.Status);

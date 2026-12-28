@@ -31,6 +31,7 @@ public class Job : BaseEntity
     public Guid? ModeratedByUserId { get; set; }
     public DateTime? PublishedAt { get; set; }
     public int RequirementsVersion { get; set; } = 1;
+    public Guid ConcurrencyStamp { get; set; } = Guid.NewGuid();
 
     public Company Company { get; set; } = null!;
     public RecruiterProfile CreatedByRecruiter { get; set; } = null!;

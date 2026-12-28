@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +23,7 @@ public sealed class ResumeService : IResumeService
         "application/x-pdf"
     };
 
+    private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> UploadLocks = new();
     private readonly AppDbContext _dbContext;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IFileStorageService _fileStorageService;
@@ -114,8 +116,40 @@ public sealed class ResumeService : IResumeService
             fileStream,
             cancellationToken);
 
+        var gate = UploadLocks.GetOrAdd(profile.Id, _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(cancellationToken);
         try
         {
+            if (!string.IsNullOrWhiteSpace(contentHash))
+            {
+                var duplicateResume = await _dbContext.Resumes
+                    .FirstOrDefaultAsync(r =>
+                        r.CandidateProfileId == profile.Id &&
+                        r.ContentHash == contentHash,
+                        cancellationToken);
+
+                if (duplicateResume is not null)
+                {
+                    if (!duplicateResume.IsActive)
+                    {
+                        var currentActives = await _dbContext.Resumes
+                            .Where(r => r.CandidateProfileId == profile.Id && r.IsActive && r.Id != duplicateResume.Id)
+                            .ToListAsync(cancellationToken);
+                        foreach (var a in currentActives)
+                        {
+                            a.IsActive = false;
+                            a.UpdatedAt = DateTime.UtcNow;
+                        }
+                        duplicateResume.IsActive = true;
+                        duplicateResume.UpdatedAt = DateTime.UtcNow;
+                        await _dbContext.SaveChangesAsync(cancellationToken);
+                    }
+
+                    await _fileStorageService.DeleteAsync(storagePath, cancellationToken);
+                    return Result<ResumeDto>.Success(MapDto(duplicateResume));
+                }
+            }
+
             await using var transaction = _dbContext.Database.IsRelational()
                 ? await _dbContext.Database.BeginTransactionAsync(cancellationToken)
                 : null;
@@ -166,6 +200,10 @@ public sealed class ResumeService : IResumeService
             _logger.LogError(ex, "Failed to persist resume metadata for candidate {CandidateProfileId}; cleaning up file.", profile.Id);
             await _fileStorageService.DeleteAsync(storagePath, cancellationToken);
             throw;
+        }
+        finally
+        {
+            gate.Release();
         }
     }
 

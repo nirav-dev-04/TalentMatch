@@ -45,31 +45,6 @@ public sealed class ApplicationService : IApplicationService
                 ErrorType.Forbidden, "Forbidden", "Active Candidate account is required.");
         }
 
-        var now = DateTime.UtcNow;
-        var job = await _dbContext.Jobs
-            .AsNoTracking()
-            .Include(j => j.Company)
-            .FirstOrDefaultAsync(j => j.Id == jobId, cancellationToken);
-
-        if (job is null)
-        {
-            return Result<CandidateApplicationDetailsDto>.Failure(ErrorType.NotFound, "Job not found", "Job does not exist.");
-        }
-
-        if (job.Status != JobStatus.Published
-            || job.ModerationStatus != JobModerationStatus.Normal
-            || job.Company.VerificationStatus != CompanyVerificationStatus.Verified)
-        {
-            return Result<CandidateApplicationDetailsDto>.Failure(
-                ErrorType.Validation, "Job unavailable", "This job is not currently accepting applications.");
-        }
-
-        if (job.ApplicationDeadline.HasValue && job.ApplicationDeadline.Value <= now)
-        {
-            return Result<CandidateApplicationDetailsDto>.Failure(
-                ErrorType.Validation, "Deadline passed", "The application deadline for this job has passed.");
-        }
-
         var resume = await _dbContext.Resumes
             .AsNoTracking()
             .FirstOrDefaultAsync(r => r.Id == dto.ResumeId && r.CandidateProfileId == candidateProfile.Id, cancellationToken);
@@ -85,6 +60,35 @@ public sealed class ApplicationService : IApplicationService
         await gate.WaitAsync(cancellationToken);
         try
         {
+            await using var transaction = _dbContext.Database.IsRelational()
+                ? await _dbContext.Database.BeginTransactionAsync(cancellationToken)
+                : null;
+
+            var now = DateTime.UtcNow;
+            var job = await _dbContext.Jobs
+                .AsNoTracking()
+                .Include(j => j.Company)
+                .FirstOrDefaultAsync(j => j.Id == jobId, cancellationToken);
+
+            if (job is null)
+            {
+                return Result<CandidateApplicationDetailsDto>.Failure(ErrorType.NotFound, "Job not found", "Job does not exist.");
+            }
+
+            if (job.Status != JobStatus.Published
+                || job.ModerationStatus != JobModerationStatus.Normal
+                || job.Company.VerificationStatus != CompanyVerificationStatus.Verified)
+            {
+                return Result<CandidateApplicationDetailsDto>.Failure(
+                    ErrorType.Validation, "Job unavailable", "This job is not currently accepting applications.");
+            }
+
+            if (job.ApplicationDeadline.HasValue && job.ApplicationDeadline.Value <= now)
+            {
+                return Result<CandidateApplicationDetailsDto>.Failure(
+                    ErrorType.Validation, "Deadline passed", "The application deadline for this job has passed.");
+            }
+
             var existingApp = await _dbContext.Applications
                 .FirstOrDefaultAsync(a => a.CandidateProfileId == candidateProfile.Id && a.JobId == jobId, cancellationToken);
 
@@ -93,10 +97,6 @@ public sealed class ApplicationService : IApplicationService
                 return Result<CandidateApplicationDetailsDto>.Failure(
                     ErrorType.Conflict, "Already applied", "You have already applied for this job.");
             }
-
-            await using var transaction = _dbContext.Database.IsRelational()
-                ? await _dbContext.Database.BeginTransactionAsync(cancellationToken)
-                : null;
 
             JobApplication targetApp;
             if (existingApp is not null)

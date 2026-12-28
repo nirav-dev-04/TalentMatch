@@ -264,6 +264,7 @@ public sealed class AuthService : IAuthService
         storedToken.RevokedAt = DateTime.UtcNow;
         storedToken.RevokedReason = "Rotated";
         storedToken.ReplacedByTokenHash = newRefreshTokenHash;
+        storedToken.ConcurrencyStamp = Guid.NewGuid();
 
         var replacementToken = new RefreshToken
         {
@@ -271,11 +272,23 @@ public sealed class AuthService : IAuthService
             UserId = user.Id,
             TokenHash = newRefreshTokenHash,
             CreatedAt = DateTime.UtcNow,
-            ExpiresAt = refreshExpiresAt
+            ExpiresAt = refreshExpiresAt,
+            ConcurrencyStamp = Guid.NewGuid()
         };
 
         _dbContext.RefreshTokens.Add(replacementToken);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Result<AuthSessionResult>.Failure(
+                ErrorType.Unauthorized,
+                "Refresh token already rotated",
+                "Your session token was already refreshed by a concurrent request. Please sign in again.");
+        }
 
         var roles = await _userManager.GetRolesAsync(user);
         var primaryRole = roles.FirstOrDefault() ?? AppRoles.Candidate;

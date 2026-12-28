@@ -443,38 +443,54 @@ public sealed class OfferService : IOfferService
                 recruiterResult.Error!.Type, recruiterResult.Error.Title, recruiterResult.Error.Detail);
         }
 
-        var app = await _dbContext.Applications
-            .Include(a => a.Job).ThenInclude(j => j.Company)
-            .Include(a => a.CandidateProfile)
-            .FirstOrDefaultAsync(a => a.Id == applicationId && a.Job.CompanyId == recruiterResult.Value.CompanyId, cancellationToken);
+        var jobIdForLock = await _dbContext.Applications
+            .AsNoTracking()
+            .Where(a => a.Id == applicationId && a.Job.CompanyId == recruiterResult.Value.CompanyId)
+            .Select(a => (Guid?)a.JobId)
+            .FirstOrDefaultAsync(cancellationToken);
 
-        if (app is null)
+        if (jobIdForLock is null)
         {
             return Result<bool>.Failure(ErrorType.NotFound, "Application not found", "Application not found for your company.");
         }
 
-        if (app.Job.Company.VerificationStatus == CompanyVerificationStatus.Suspended)
-        {
-            return Result<bool>.Failure(ErrorType.Forbidden, "Company suspended", "Suspended companies cannot confirm hiring.");
-        }
-
-        if (app.Status != ApplicationStatus.OfferIssued)
-        {
-            return Result<bool>.Failure(ErrorType.Validation, "Invalid status", "Hiring can only be confirmed for applications with an accepted offer.");
-        }
-
-        var hasAcceptedOffer = await _dbContext.Offers
-            .AnyAsync(o => o.ApplicationId == app.Id && o.Status == OfferStatus.Accepted, cancellationToken);
-
-        if (!hasAcceptedOffer)
-        {
-            return Result<bool>.Failure(ErrorType.Validation, "Offer not accepted", "The candidate must accept the offer before hiring can be confirmed.");
-        }
-
-        var gate = HireLocks.GetOrAdd(app.JobId, _ => new SemaphoreSlim(1, 1));
+        var gate = HireLocks.GetOrAdd(jobIdForLock.Value, _ => new SemaphoreSlim(1, 1));
         await gate.WaitAsync(cancellationToken);
         try
         {
+            var now = DateTime.UtcNow;
+            await using var transaction = _dbContext.Database.IsRelational()
+                ? await _dbContext.Database.BeginTransactionAsync(cancellationToken)
+                : null;
+
+            var app = await _dbContext.Applications
+                .Include(a => a.Job).ThenInclude(j => j.Company)
+                .Include(a => a.CandidateProfile)
+                .FirstOrDefaultAsync(a => a.Id == applicationId && a.Job.CompanyId == recruiterResult.Value.CompanyId, cancellationToken);
+
+            if (app is null)
+            {
+                return Result<bool>.Failure(ErrorType.NotFound, "Application not found", "Application not found for your company.");
+            }
+
+            if (app.Job.Company.VerificationStatus == CompanyVerificationStatus.Suspended)
+            {
+                return Result<bool>.Failure(ErrorType.Forbidden, "Company suspended", "Suspended companies cannot confirm hiring.");
+            }
+
+            if (app.Status != ApplicationStatus.OfferIssued)
+            {
+                return Result<bool>.Failure(ErrorType.Validation, "Invalid status", "Hiring can only be confirmed for applications with an accepted offer.");
+            }
+
+            var hasAcceptedOffer = await _dbContext.Offers
+                .AnyAsync(o => o.ApplicationId == app.Id && o.Status == OfferStatus.Accepted, cancellationToken);
+
+            if (!hasAcceptedOffer)
+            {
+                return Result<bool>.Failure(ErrorType.Validation, "Offer not accepted", "The candidate must accept the offer before hiring can be confirmed.");
+            }
+
             var hiredCount = await _dbContext.Applications
                 .CountAsync(a => a.JobId == app.JobId && a.Status == ApplicationStatus.Hired, cancellationToken);
 
@@ -485,11 +501,6 @@ public sealed class OfferService : IOfferService
                     "Vacancies filled",
                     $"All {app.Job.NumberOfVacancies} vacancy/vacancies for this job have already been filled.");
             }
-
-            var now = DateTime.UtcNow;
-            await using var transaction = _dbContext.Database.IsRelational()
-                ? await _dbContext.Database.BeginTransactionAsync(cancellationToken)
-                : null;
 
             app.Status = ApplicationStatus.Hired;
             app.UpdatedAt = now;

@@ -29,6 +29,10 @@ public sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refresh
         builder.Property(rt => rt.ExpiresAt)
             .IsRequired();
 
+        builder.Property(rt => rt.ConcurrencyStamp)
+            .IsRequired()
+            .IsConcurrencyToken();
+
         builder.HasIndex(rt => rt.TokenHash)
             .IsUnique();
 
