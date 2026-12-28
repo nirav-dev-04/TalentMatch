@@ -13,6 +13,10 @@ import { CandidateApplicationDetailsPage } from '../../pages/candidate/Candidate
 import { CandidateLayout } from '../../layouts/CandidateLayout';
 import { RecruiterLayout } from '../../layouts/RecruiterLayout';
 import AdminLayout from '../../layouts/AdminLayout';
+import { UserAvatar } from '../profile/UserAvatar';
+import { GoogleSignInButton } from '../auth/GoogleSignInButton';
+import { LoginPage } from '../../pages/auth/LoginPage';
+import { AdminLoginPage } from '../../pages/auth/AdminLoginPage';
 import { ProblemsSolutionsSection } from '../home/ProblemsSolutionsSection';
 import { ProductWorkflowSection } from '../home/ProductWorkflowSection';
 import { MatchingEngineSection } from '../home/MatchingEngineSection';
@@ -454,5 +458,33 @@ describe('Phase 9.9 UI & Workflow Regression Tests', () => {
     expect(adminToggle.closest('header')).not.toBeNull();
     fireEvent.click(adminToggle);
     expect(window.localStorage.getItem('talentmatch_sidebar_collapsed_admin')).toBe('true');
+  });
+
+  it('renders UserAvatar with image, initials fallback on error, and graceful unconfigured GoogleSignInButton', () => {
+    const { rerender } = render(
+      <UserAvatar name="Aarav Shah" avatarUrl="https://lh3.googleusercontent.com/photo.jpg" size="md" />
+    );
+    const img = screen.getByAltText("Aarav Shah's profile photo");
+    expect(img).toHaveAttribute('src', 'https://lh3.googleusercontent.com/photo.jpg');
+
+    // Broken image falls back to initials
+    fireEvent.error(img);
+    expect(screen.getByText('AS')).toBeInTheDocument();
+
+    rerender(<UserAvatar name="Priya Mehta" avatarUrl={null} size="sm" />);
+    expect(screen.getByText('PM')).toBeInTheDocument();
+
+    // GoogleSignInButton gracefully disables when VITE_GOOGLE_CLIENT_ID is unset
+    render(<GoogleSignInButton onCredential={vi.fn()} />);
+    expect(screen.getByLabelText('Google sign-in unavailable')).toBeInTheDocument();
+  });
+
+  it('includes Google sign-in section on Candidate/Recruiter LoginPage and excludes it from AdminLoginPage', () => {
+    const { unmount } = renderWithProviders(<LoginPage requiredRole="Candidate" />, '/candidate/login');
+    expect(screen.getByText('or continue with email')).toBeInTheDocument();
+    unmount();
+
+    renderWithProviders(<AdminLoginPage />, '/admin/login');
+    expect(screen.queryByText('or continue with email')).not.toBeInTheDocument();
   });
 });
