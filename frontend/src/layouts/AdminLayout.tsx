@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { NotificationBell } from '../components/NotificationBell';
 import { PageTransition } from '../components/motion/PageTransition';
+import { UserAvatar } from '../components/profile/UserAvatar';
 import { TalentMatchLogo } from '../components/TalentMatchLogo';
 import { useAuth } from '../features/auth/AuthContext';
 import { useSidebarPreference } from '../hooks/useSidebarPreference';
@@ -85,13 +86,6 @@ export default function AdminLayout() {
     await logout();
     navigate('/login', { replace: true });
   };
-
-  const initials = (user?.fullName || 'A')
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((n) => n[0].toUpperCase())
-    .join('');
 
   const pageTitle = getAdminPageTitle(location.pathname);
 
@@ -203,12 +197,7 @@ export default function AdminLayout() {
               isCompact ? 'justify-center' : ''
             }`}
           >
-            <div
-              title={isCompact ? user?.fullName || 'Administrator' : undefined}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#075E46] font-heading text-xs font-bold text-white"
-            >
-              {initials}
-            </div>
+            <UserAvatar name={user?.fullName} avatarUrl={user?.avatarUrl} size="sm" variant="dark" />
             {!isCompact && (
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-white">{user?.fullName}</p>
@@ -319,9 +308,7 @@ export default function AdminLayout() {
                 aria-haspopup="menu"
                 className="flex items-center gap-2 rounded-xl border border-[#DDE7E1] bg-white py-1.5 pl-1.5 pr-2.5 text-sm transition-colors hover:border-[#0D8A62] cursor-pointer"
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#102C24] text-xs font-bold text-white font-heading">
-                  {initials}
-                </span>
+                <UserAvatar name={user?.fullName} avatarUrl={user?.avatarUrl} size="sm" variant="dark" className="h-7 w-7 text-[11px]" />
                 <span className="hidden md:inline max-w-[140px] truncate font-medium text-[#172B24]">
                   {user?.fullName}
                 </span>

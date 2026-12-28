@@ -4,11 +4,13 @@ import {
   AlertCircle,
   Award,
   Briefcase,
+  Camera,
   Edit2,
   FileText,
   FolderGit2,
   GraduationCap,
   Plus,
+  ShieldCheck,
   Trash2,
   X,
 } from 'lucide-react';
@@ -16,6 +18,9 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { z } from 'zod';
+import { AvatarUploadDialog } from '../../components/profile/AvatarUploadDialog';
+import { UserAvatar } from '../../components/profile/UserAvatar';
+import { useAuth } from '../../features/auth/AuthContext';
 import { extractApiErrorMessage } from '../../services/api';
 import { candidateService } from '../../services/candidateService';
 import { useToast } from '../../components/ui/ToastContext';
@@ -62,8 +67,10 @@ type DeleteTarget =
   | { kind: 'certification'; id: string; label: string };
 
 export function CandidateProfilePage() {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
+  const [avatarDialogOpen, setAvatarDialogOpen] = useState(false);
   const [skillSearch, setSkillSearch] = useState('');
   const [eduModal, setEduModal] = useState<{ open: boolean; item?: Education }>({ open: false });
   const [expModal, setExpModal] = useState<{ open: boolean; item?: Experience }>({ open: false });
@@ -200,12 +207,6 @@ export function CandidateProfilePage() {
   const activeResume = profile.resumes.find((r) => r.isActive);
   const assignedSkillIds = new Set(profile.skills.map((s) => s.id));
   const availableSkills = catalogSkills.filter((s) => !assignedSkillIds.has(s.id));
-  const initials = (profile.fullName || 'C')
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0].toUpperCase())
-    .join('');
 
   return (
     <div className="space-y-6">
@@ -216,16 +217,38 @@ export function CandidateProfilePage() {
 
       {/* Emerald Profile Cover Summary */}
       <div className="rounded-2xl border border-[#DDE7E1] bg-white shadow-sm overflow-hidden">
-        <div className="h-20 bg-gradient-to-r from-[#102C24] via-[#075E46] to-[#0D8A62]" />
-        <div className="px-6 pb-6 -mt-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-          <div className="flex items-end gap-4">
-            <div className="h-16 w-16 rounded-2xl bg-[#E8F4EE] border-4 border-white shadow-sm flex items-center justify-center text-xl font-bold text-[#075E46] font-['Manrope'] shrink-0">
-              {initials}
+        <div className="h-24 bg-gradient-to-r from-[#102C24] via-[#075E46] to-[#0D8A62]" />
+        <div className="px-6 pb-6 -mt-12 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-end gap-4">
+            <div className="relative shrink-0 self-start">
+              <UserAvatar
+                name={user?.fullName ?? profile.fullName}
+                avatarUrl={user?.avatarUrl}
+                size="profile"
+                className="border-4 border-white shadow-md"
+              />
+              <button
+                type="button"
+                onClick={() => setAvatarDialogOpen(true)}
+                aria-label="Update profile photo"
+                title="Update profile photo"
+                className="absolute bottom-1 right-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-[#075E46] text-white shadow-sm transition-colors hover:bg-[#0D8A62]"
+              >
+                <Camera className="h-3.5 w-3.5" />
+              </button>
             </div>
-            <div className="pt-2">
-              <h2 className="text-lg font-bold text-[#172B24] font-['Manrope']">
-                {profile.fullName}
-              </h2>
+            <div className="pt-2 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-xl font-bold text-[#172B24] font-['Manrope']">
+                  {profile.fullName}
+                </h2>
+                {user?.emailConfirmed && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#E8F4EE] px-2.5 py-0.5 text-[11px] font-semibold text-[#075E46]">
+                    <ShieldCheck className="h-3 w-3" />
+                    Verified Email
+                  </span>
+                )}
+              </div>
               <p className="text-sm text-[#64746C]">
                 {profile.professionalHeadline || 'Add a professional headline to stand out'}
                 {profile.location ? ` · ${profile.location}` : ''}
@@ -695,6 +718,10 @@ export function CandidateProfilePage() {
         onConfirm={() => {
           if (deleteTarget) deleteItemMutation.mutate(deleteTarget);
         }}
+      />
+      <AvatarUploadDialog
+        open={avatarDialogOpen}
+        onClose={() => setAvatarDialogOpen(false)}
       />
     </div>
   );

@@ -22,6 +22,7 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { NotificationBell } from '../components/NotificationBell';
 import { PageTransition } from '../components/motion/PageTransition';
+import { UserAvatar } from '../components/profile/UserAvatar';
 import { TalentMatchLogo } from '../components/TalentMatchLogo';
 import { useAuth } from '../features/auth/AuthContext';
 import { useSidebarPreference } from '../hooks/useSidebarPreference';
@@ -96,13 +97,6 @@ export function RecruiterLayout() {
     await logout();
     navigate('/login', { replace: true });
   };
-
-  const initials = (user?.fullName || 'R')
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((n) => n[0].toUpperCase())
-    .join('');
 
   const pageTitle = getPageTitle(location.pathname);
 
@@ -234,12 +228,7 @@ export function RecruiterLayout() {
               isCompact ? 'justify-center' : ''
             }`}
           >
-            <div
-              title={isCompact ? user?.fullName || 'Recruiter' : undefined}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#075E46] font-heading text-xs font-bold text-white"
-            >
-              {initials}
-            </div>
+            <UserAvatar name={user?.fullName} avatarUrl={user?.avatarUrl} size="sm" />
             {!isCompact && (
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-[#172B24]">{user?.fullName}</p>
@@ -363,9 +352,7 @@ export function RecruiterLayout() {
                 aria-haspopup="menu"
                 className="flex items-center gap-2 rounded-xl border border-[#DDE7E1] bg-white py-1.5 pl-1.5 pr-2.5 text-sm transition-colors hover:border-[#0D8A62] cursor-pointer"
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E8F4EE] text-xs font-bold text-[#075E46] font-heading">
-                  {initials}
-                </span>
+                <UserAvatar name={user?.fullName} avatarUrl={user?.avatarUrl} size="sm" className="h-7 w-7 text-[11px]" />
                 <span className="hidden md:inline max-w-[130px] truncate font-medium text-[#172B24]">
                   {user?.fullName}
                 </span>

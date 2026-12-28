@@ -20,6 +20,7 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { NotificationBell } from '../components/NotificationBell';
 import { PageTransition } from '../components/motion/PageTransition';
+import { UserAvatar } from '../components/profile/UserAvatar';
 import { TalentMatchLogo } from '../components/TalentMatchLogo';
 import { useAuth } from '../features/auth/AuthContext';
 import { useSidebarPreference } from '../hooks/useSidebarPreference';
@@ -73,13 +74,6 @@ function getPageTitle(pathname: string): string {
   return 'Candidate Portal';
 }
 
-function getInitials(name?: string | null): string {
-  if (!name) return 'C';
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? 'C';
-  return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
-}
-
 export function CandidateLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -97,7 +91,6 @@ export function CandidateLayout() {
   };
 
   const pageTitle = getPageTitle(location.pathname);
-  const initials = getInitials(user?.fullName);
 
   const renderNavContent = (isMobile = false) => {
     const isCompact = collapsed && !isMobile;
@@ -196,12 +189,7 @@ export function CandidateLayout() {
               isCompact ? 'justify-center' : ''
             }`}
           >
-            <div
-              title={isCompact ? user?.fullName || 'Candidate' : undefined}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#075E46] text-xs font-bold text-white"
-            >
-              {initials}
-            </div>
+            <UserAvatar name={user?.fullName} avatarUrl={user?.avatarUrl} size="sm" />
             {!isCompact && (
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-semibold text-[#172B24]">{user?.fullName}</p>
@@ -313,9 +301,7 @@ export function CandidateLayout() {
                 aria-expanded={accountMenuOpen}
                 className="inline-flex items-center gap-2 rounded-xl border border-[#DDE7E1] bg-white px-2.5 py-1.5 text-sm font-medium text-[#172B24] transition-colors hover:bg-[#F5F8F6] cursor-pointer"
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#075E46] text-xs font-bold text-white">
-                  {initials}
-                </span>
+                <UserAvatar name={user?.fullName} avatarUrl={user?.avatarUrl} size="sm" className="h-7 w-7 text-[11px]" />
                 <span className="hidden max-w-[140px] truncate sm:inline">{user?.fullName}</span>
                 <ChevronDown className="h-3.5 w-3.5 text-[#64746C]" />
               </button>

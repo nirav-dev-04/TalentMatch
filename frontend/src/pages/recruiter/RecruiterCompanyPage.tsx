@@ -3,17 +3,23 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   Building2,
+  Camera,
   CheckCircle2,
   ExternalLink,
   Globe,
   Loader2,
   Mail,
   MapPin,
+  Settings,
   ShieldAlert,
 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { Link } from 'react-router-dom';
 import { z } from 'zod';
+import { AvatarUploadDialog } from '../../components/profile/AvatarUploadDialog';
+import { UserAvatar } from '../../components/profile/UserAvatar';
+import { useAuth } from '../../features/auth/AuthContext';
 import { extractApiErrorMessage } from '../../services/api';
 import { recruiterService } from '../../services/recruiterService';
 import { useToast } from '../../components/ui/ToastContext';
@@ -39,8 +45,10 @@ const companySchema = z.object({
 type CompanyFormValues = z.infer<typeof companySchema>;
 
 export function RecruiterCompanyPage() {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
+  const [avatarDialogOpen, setAvatarDialogOpen] = useState(false);
 
   const { data: company, isLoading, isError } = useQuery({
     queryKey: ['recruiter-company'],
@@ -127,6 +135,39 @@ export function RecruiterCompanyPage() {
             : 'Keep your company overview, contact details, and verification status up to date.'
         }
       />
+
+      {/* Personal Recruiter Account Card (separate from Company Profile) */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#DDE7E1] bg-white p-5 shadow-sm">
+        <div className="flex items-center gap-4">
+          <UserAvatar name={user?.fullName} avatarUrl={user?.avatarUrl} size="lg" />
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#075E46]">
+              Personal Recruiter Account
+            </p>
+            <h2 className="font-heading text-base font-bold text-[#172B24]">
+              {user?.fullName || 'Recruiter'}
+            </h2>
+            <p className="text-xs text-[#64746C]">{user?.email}</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setAvatarDialogOpen(true)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#DDE7E1] bg-[#F5F8F6] px-3.5 py-2 text-xs font-semibold text-[#172B24] transition-colors hover:border-[#075E46] hover:bg-[#E8F4EE] hover:text-[#075E46]"
+          >
+            <Camera className="h-3.5 w-3.5" />
+            {user?.hasCustomAvatar ? 'Change Photo' : 'Upload Photo'}
+          </button>
+          <Link
+            to="/recruiter/settings"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDE7E1] bg-white px-3.5 py-2 text-xs font-semibold text-[#075E46] transition-colors hover:bg-[#E8F4EE]"
+          >
+            <Settings className="h-3.5 w-3.5" />
+            Connected Accounts &amp; Security
+          </Link>
+        </div>
+      </div>
 
       {/* Company Overview Banner (only avatar overlaps cover; title stays cleanly below) */}
       {company && (
@@ -328,6 +369,10 @@ export function RecruiterCompanyPage() {
           </button>
         </div>
       </form>
+      <AvatarUploadDialog
+        open={avatarDialogOpen}
+        onClose={() => setAvatarDialogOpen(false)}
+      />
     </div>
   );
 }
