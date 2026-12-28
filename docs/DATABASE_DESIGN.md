@@ -39,3 +39,16 @@ stateDiagram-v2
     OfferIssued --> Withdrawn : Withdraw
     Withdrawn --> Applied : Reapply (preserves prior history)
 ```
+
+
+---
+
+## Phase 11.1 Composite & Partial Indexes (`20261228063548_BackendPerformanceOptimization`)
+
+- `Jobs`: `IX_Jobs_Public_PublishedAt_CompanyId` (partial: `"Status" = 'Published' AND "ModerationStatus" = 0`), `IX_Jobs_CompanyId_Status_CreatedAt`
+- `Applications`: `IX_Applications_CandidateProfileId_AppliedAt`, `IX_Applications_JobId_Status_AppliedAt`
+- `ApplicationStatusHistory`: `IX_ApplicationStatusHistory_ApplicationId_ChangedAt`, `IX_ApplicationStatusHistory_NewStatus_ApplicationId`
+- `MatchResults`: `IX_MatchResults_ApplicationId_CreatedAt`, `IX_MatchResults_JobId_CreatedAt`
+- `Resumes` & `ResumeParseResults`: `IX_Resumes_CandidateProfileId_ContentHash`, `IX_ResumeParseResults_ResumeId_ApprovedAt`
+- `RefreshTokens`: `IX_RefreshTokens_UserId_Active` (partial: `"RevokedAt" IS NULL`)
+- `audit_logs` & `job_reports`: `IX_audit_logs_EntityType_CreatedAt`, `IX_job_reports_Status_CreatedAt`

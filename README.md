@@ -181,6 +181,7 @@ npm --prefix frontend run build
 - [Database Design & Lifecycle](docs/DATABASE_DESIGN.md)
 - [API Documentation](docs/API_DOCUMENTATION.md)
 - [Google Authentication & Avatars](docs/GOOGLE_AUTHENTICATION.md)
+- [Backend Performance Audit](docs/BACKEND_PERFORMANCE_AUDIT.md)
 - [AI Integration Guide](docs/AI_INTEGRATION.md)
 - [Functional Acceptance Checklist](docs/FUNCTIONAL_ACCEPTANCE_CHECKLIST.md)
 - [Project Progress](docs/PROJECT_PROGRESS.md)
