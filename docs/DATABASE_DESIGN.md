@@ -52,3 +52,10 @@ stateDiagram-v2
 - `Resumes` & `ResumeParseResults`: `IX_Resumes_CandidateProfileId_ContentHash`, `IX_ResumeParseResults_ResumeId_ApprovedAt`
 - `RefreshTokens`: `IX_RefreshTokens_UserId_Active` (partial: `"RevokedAt" IS NULL`)
 - `audit_logs` & `job_reports`: `IX_audit_logs_EntityType_CreatedAt`, `IX_job_reports_Status_CreatedAt`
+
+---
+
+## Phase 11.2 Concurrency & Idempotency (`20261228064909_ConcurrencyAndIdempotencyHardening`)
+
+- **Optimistic Concurrency Tokens (`ConcurrencyStamp`)**: Added `ConcurrencyStamp` (`Guid`, `.IsConcurrencyToken()`) to `Job`, `Company`, and `RefreshToken`.
+- **Idempotency Store (`IdempotencyRecords`)**: Added `IdempotencyRecord` with a unique composite index on `(UserId, Operation, IdempotencyKey)` to support safe request replay and payload-mismatch conflict detection (`409 Conflict`).

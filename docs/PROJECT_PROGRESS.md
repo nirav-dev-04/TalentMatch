@@ -103,6 +103,12 @@
   - Audited all 14 services in `TalentMatch.Infrastructure/Services/` plus `AuthService`, `MatchingService`, `ResumeParserService`, and `JobAiService`, and added 13 composite/partial indexes in migration `20261228063548_BackendPerformanceOptimization`.
   - Eliminated N+1 queries/saves in `MatchingService.ProcessBulkMatchingJobAsync` and `JobService.SyncJobSkillsAsync`, added `.AsSplitQuery()` to multi-collection queries in `MatchingService`, `ApplicationService`, and `JobService`, replaced pre-query user ID lists in `ApplicationService.GetRecruiterApplicationsAsync`, and combined `GroupBy` counts in `AdminService.GetDashboardAsync`.
   - Documented `EXPLAIN (ANALYZE, BUFFERS)` benchmarks (`Q1` `9.866 ms` → `0.309 ms`, `Q5` `13.380 ms` → `0.093 ms`) in `docs/BACKEND_PERFORMANCE_AUDIT.md`; verified `85/85` backend tests, `22/22` frontend tests, and `tsc -b && vite build`.
+- **Phase 11.2: Concurrency Control, Idempotency & Transactional Consistency (`feature/phase-9-ui-redesign`)**
+  - Added `ConcurrencyStamp` optimistic concurrency tokens to `Job`, `Company`, and `RefreshToken`, plus `IdempotencyRecord` (`(UserId, Operation, IdempotencyKey)` unique index) in migration `20261228064909_ConcurrencyAndIdempotencyHardening`.
+  - Updated `GlobalExceptionHandler` to map `DbUpdateConcurrencyException` and PostgreSQL `23505` unique violations to HTTP `409 Conflict` without leaking internal SQL/constraint details.
+  - Hardened transactional boundaries and per-key serialization in `ApplicationService.ApplyAsync`, `OfferService.ConfirmHireAsync`, `ResumeService.UploadResumeAsync` (`ContentHash` deduplication), `AuthService.RefreshTokenAsync` (`401` on concurrent replay), and `JobService.UpdateJobAsync`.
+  - Implemented `IIdempotencyService` / `IdempotencyExtensions.ExecuteIdempotentAsync` across critical mutation endpoints (`Apply`, `Reapply`, `ScheduleInterview`, `IssueOffer`, `AcceptOffer`, `ConfirmHire`, `RunBulkMatching`) and wired `createIdempotencyKey()` into `frontend/src/services/api.ts` and `applicationService.ts`.
+  - Added real PostgreSQL concurrency integration tests in `ConcurrencyAndIdempotencyTests.cs` (`89/89` backend tests, `22/22` frontend tests, and `tsc -b && vite build` passing) and documented the architecture in `docs/CONCURRENCY_AND_IDEMPOTENCY.md`.
 
 ## Pending Tasks
 - **Phase 10: Testing and Deployment Preparation**

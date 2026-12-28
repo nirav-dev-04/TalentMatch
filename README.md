@@ -161,8 +161,8 @@ dotnet test backend/TalentMatch.slnx
 npm --prefix frontend run build
 ```
 
-- **Automated Backend Suite (`dotnet test`)**: **50/50 passed, 0 failed, 0 skipped** (uses `InMemory` EF Core and controlled `StubHttpHandler`/`MockAiProvider` stubs for deterministic HTTP 401/429/500 failure, quota, 3-candidate concurrency, and duplicate-upload reuse tests).
-- **Frontend Production Build (`npm run build`)**: **Succeeded** (`tsc -b && vite build`, 0 errors).
+- **Automated Backend Suite (`dotnet test`)**: **89/89 passed, 0 failed, 0 skipped** (includes real PostgreSQL concurrency & idempotency integration tests in `ConcurrencyAndIdempotencyTests.cs`, plus unit/integration tests with `InMemory` EF Core and `StubHttpHandler`/`MockAiProvider`).
+- **Frontend Tests & Production Build**: **22/22 Vitest tests passed** and `npm --prefix frontend run build` (`tsc -b && vite build`) **succeeded** with 0 errors.
 - **Live Groq Verification**: Live Groq `openai/gpt-oss-20b` resume parsing and job description generation were manually verified against `api.groq.com` using a local User Secret `AI:ApiKey`.
 
 ---
@@ -182,6 +182,7 @@ npm --prefix frontend run build
 - [API Documentation](docs/API_DOCUMENTATION.md)
 - [Google Authentication & Avatars](docs/GOOGLE_AUTHENTICATION.md)
 - [Backend Performance Audit](docs/BACKEND_PERFORMANCE_AUDIT.md)
+- [Concurrency & Idempotency](docs/CONCURRENCY_AND_IDEMPOTENCY.md)
 - [AI Integration Guide](docs/AI_INTEGRATION.md)
 - [Functional Acceptance Checklist](docs/FUNCTIONAL_ACCEPTANCE_CHECKLIST.md)
 - [Project Progress](docs/PROJECT_PROGRESS.md)
