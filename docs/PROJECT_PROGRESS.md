@@ -95,6 +95,10 @@
   - Audited `/`, `/jobs`, `/jobs/:id`, `/candidate/login`, `/recruiter/login`, `/admin/login`, `/forgot-password`, `/reset-password`, `/unauthorized`, and 404 routes in Chromium across `1920x1080`, `1440x900`, `1366x768`, `1024x768`, `768x1024`, `390x844`, and `360x800` with zero console errors, zero network failures, and zero horizontal overflow.
   - Fixed 360px mobile polish items on `JobSearchPage.tsx` (placeholder truncation, Open Role badge alignment, duplicate filter drawer heading).
   - Added `UiAndWorkflowRegression.test.tsx` (4 Vitest + RTL tests covering `SemanticStatusBadge`, `ConfirmationDialog`, `JobSearchPage` error vs empty state + skill chips, and `CandidateApplicationDetailsPage` Withdraw/Reapply action visibility); verified `12/12` frontend tests, `tsc -b && vite build`, and `78/78` backend tests passing.
+- **Google Authentication, Account Linking & Global Profile Management (`feature/phase-9-ui-redesign`)**
+  - Implemented Google Identity Services (GIS) ID-token verification (`GoogleTokenValidator` via Google JWKS), one-time nonce + JTI replay protection, `POST /api/auth/google`, `GET /api/auth/google/nonce`, explicit password-reauthenticated linking (`POST /api/auth/google/link`), safe disconnection (`POST /api/auth/google/disconnect`), and Google-only local password setup (`POST /api/auth/set-password`), keeping Admin Google login/registration disabled.
+  - Added EF Core migration `20261228055843_GoogleAuthenticationAndUserAvatars` (`GoogleAvatarUrl`, `CustomAvatarStorageKey`, `AvatarPreference`, `AvatarUpdatedAt`) and `ProfileController` (`/api/profile/avatar` upload/fetch/delete & preference switching) with `LocalAvatarStorageService` (JPEG/PNG/WebP magic-byte & dimension validation up to 5 MB).
+  - Integrated `GoogleSignInButton` into Candidate/Recruiter login & registration, `UserAvatar` across all three portal layouts & profile headers, `AvatarUploadDialog`, and `ConnectedAccounts` in `AccountSettingsPage`; verified `84/84` backend tests, `22/22` frontend tests, and `tsc -b && vite build`.
 
 ## Pending Tasks
 - **Phase 10: Testing and Deployment Preparation**
