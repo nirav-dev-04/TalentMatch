@@ -248,4 +248,130 @@ public class AuthIntegrationTests : IClassFixture<TalentMatchApiFactory>
         });
         Assert.Equal(HttpStatusCode.Forbidden, loginResponse.StatusCode);
     }
+
+    [Fact]
+    public async Task ForgotPassword_ReturnsBadRequest_WhenEmailServiceNotConfigured()
+    {
+        var client = _factory.CreateClient();
+        var res = await client.PostAsJsonAsync("/api/auth/forgot-password", new ForgotPasswordRequestDto
+        {
+            Email = "someone@example.com"
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+    }
+
+    private sealed class CapturingEmailSender : TalentMatch.Application.Interfaces.IEmailSender
+    {
+        public bool IsConfigured => true;
+        public List<(string To, string PlainBody)> SentEmails { get; } = new();
+
+        public Task<TalentMatch.Application.Common.Result<bool>> SendEmailAsync(
+            string toEmail,
+            string subject,
+            string htmlBody,
+            string plainTextBody,
+            CancellationToken cancellationToken = default)
+        {
+            SentEmails.Add((toEmail, plainTextBody));
+            return Task.FromResult(TalentMatch.Application.Common.Result<bool>.Success(true));
+        }
+    }
+
+    [Fact]
+    public async Task PasswordRecovery_SimulatedEmailDelivery_ResetsPassword_PreventsEnumeration_AndTokenReuse()
+    {
+        var stubEmail = new CapturingEmailSender();
+        using var customFactory = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<TalentMatch.Application.Interfaces.IEmailSender>();
+                services.AddSingleton<TalentMatch.Application.Interfaces.IEmailSender>(stubEmail);
+            });
+        });
+
+        var client = customFactory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = true });
+        var email = $"recover_{Guid.NewGuid():N}@example.com";
+
+        var regRes = await client.PostAsJsonAsync("/api/auth/register", new RegisterRequestDto
+        {
+            FullName = "Recovery Candidate",
+            Email = email,
+            Password = "OldPassword@123",
+            ConfirmPassword = "OldPassword@123",
+            Role = AppRoles.Candidate
+        });
+        regRes.EnsureSuccessStatusCode();
+
+        // Unknown email returns 200 OK with generic message and sends no email
+        var unknownRes = await client.PostAsJsonAsync("/api/auth/forgot-password", new ForgotPasswordRequestDto
+        {
+            Email = "nonexistent_user@example.com"
+        });
+        Assert.Equal(HttpStatusCode.OK, unknownRes.StatusCode);
+        Assert.Empty(stubEmail.SentEmails);
+
+        // Existing email returns 200 OK and dispatches reset link
+        var forgotRes = await client.PostAsJsonAsync("/api/auth/forgot-password", new ForgotPasswordRequestDto
+        {
+            Email = email
+        });
+        Assert.Equal(HttpStatusCode.OK, forgotRes.StatusCode);
+        Assert.Single(stubEmail.SentEmails);
+
+        var body = stubEmail.SentEmails[0].PlainBody;
+        var tokenMarker = "&token=";
+        var idx = body.IndexOf(tokenMarker, StringComparison.Ordinal);
+        Assert.True(idx > 0);
+        var tokenLine = body[(idx + tokenMarker.Length)..].Split('\n', '\r')[0].Trim();
+
+        // Invalid token fails
+        var badTokenRes = await client.PostAsJsonAsync("/api/auth/reset-password", new ResetPasswordRequestDto
+        {
+            Email = email,
+            Token = "invalid_token_value",
+            NewPassword = "NewPassword@456",
+            ConfirmNewPassword = "NewPassword@456"
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, badTokenRes.StatusCode);
+
+        // Valid token resets password
+        var resetRes = await client.PostAsJsonAsync("/api/auth/reset-password", new ResetPasswordRequestDto
+        {
+            Email = email,
+            Token = tokenLine,
+            NewPassword = "NewPassword@456",
+            ConfirmNewPassword = "NewPassword@456"
+        });
+        Assert.Equal(HttpStatusCode.OK, resetRes.StatusCode);
+
+        // Reusing the same token fails
+        var reuseRes = await client.PostAsJsonAsync("/api/auth/reset-password", new ResetPasswordRequestDto
+        {
+            Email = email,
+            Token = tokenLine,
+            NewPassword = "AnotherPassword@789",
+            ConfirmNewPassword = "AnotherPassword@789"
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, reuseRes.StatusCode);
+
+        // Refresh token was revoked
+        var refreshRes = await client.PostAsync("/api/auth/refresh", null);
+        Assert.Equal(HttpStatusCode.Unauthorized, refreshRes.StatusCode);
+
+        // Old password fails; new password succeeds
+        var oldLogin = await client.PostAsJsonAsync("/api/auth/login", new LoginRequestDto
+        {
+            Email = email,
+            Password = "OldPassword@123"
+        });
+        Assert.Equal(HttpStatusCode.Unauthorized, oldLogin.StatusCode);
+
+        var newLogin = await client.PostAsJsonAsync("/api/auth/login", new LoginRequestDto
+        {
+            Email = email,
+            Password = "NewPassword@456"
+        });
+        Assert.Equal(HttpStatusCode.OK, newLogin.StatusCode);
+    }
 }
